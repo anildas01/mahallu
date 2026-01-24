@@ -1,0 +1,170 @@
+"use client";
+
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { Input } from "@/components/ui/input";
+import { Search } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { PaymentDialog } from "./PaymentDialog";
+import { CollectionPendingMember } from "@/actions/payment.actions";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+interface PendingCollectionListProps {
+    data: CollectionPendingMember[];
+}
+
+export function PendingCollectionList({ data }: PendingCollectionListProps) {
+    const searchParams = useSearchParams();
+    const pathname = usePathname();
+    const { replace } = useRouter();
+
+    function handleSearch(term: string) {
+        const params = new URLSearchParams(searchParams);
+        if (term) {
+            params.set("query", term);
+        } else {
+            params.delete("query");
+        }
+        replace(`${pathname}?${params.toString()}`);
+    }
+
+    function handleFilterChange(key: string, value: string) {
+        const params = new URLSearchParams(searchParams);
+        if (value && value !== 'all') {
+            params.set(key, value);
+        } else {
+            params.delete(key);
+        }
+        replace(`${pathname}?${params.toString()}`);
+    }
+
+    const months = [
+        { value: "1", label: "January" },
+        { value: "2", label: "February" },
+        { value: "3", label: "March" },
+        { value: "4", label: "April" },
+        { value: "5", label: "May" },
+        { value: "6", label: "June" },
+        { value: "7", label: "July" },
+        { value: "8", label: "August" },
+        { value: "9", label: "September" },
+        { value: "10", label: "October" },
+        { value: "11", label: "November" },
+        { value: "12", label: "December" },
+    ];
+
+    const currentYear = new Date().getFullYear();
+    const years = Array.from({ length: 5 }, (_, i) => String(currentYear - 2 + i));
+
+    return (
+        <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row gap-4 justify-between">
+                <div className="relative max-w-sm flex-1">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search member..."
+                        className="pl-9"
+                        defaultValue={searchParams.get("query")?.toString()}
+                        onChange={(e) => handleSearch(e.target.value)}
+                    />
+                </div>
+                <div className="flex gap-2">
+                    <Select
+                        value={searchParams.get("month") || ""}
+                        onValueChange={(val) => handleFilterChange("month", val)}
+                    >
+                        <SelectTrigger className="w-[140px]">
+                            <SelectValue placeholder="All Months" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Months</SelectItem>
+                            {months.map((m) => (
+                                <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Select
+                        value={searchParams.get("year") || ""}
+                        onValueChange={(val) => handleFilterChange("year", val)}
+                    >
+                        <SelectTrigger className="w-[100px]">
+                            <SelectValue placeholder="All Years" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Years</SelectItem>
+                            {years.map((y) => (
+                                <SelectItem key={y} value={y}>{y}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+
+            <Card>
+                <CardContent className="p-0">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Member</TableHead>
+                                <TableHead>House</TableHead>
+                                <TableHead>Phone</TableHead>
+                                <TableHead className="text-right">Total Due</TableHead>
+                                <TableHead>Pending Months</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {data.length === 0 ? (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                                        No pending collections found.
+                                    </TableCell>
+                                </TableRow>
+                            ) : (
+                                data.map((member) => (
+                                    <TableRow key={member.memberId}>
+                                        <TableCell className="font-medium">{member.name}</TableCell>
+                                        <TableCell>{member.houseName}</TableCell>
+                                        <TableCell>{member.phone || "-"}</TableCell>
+                                        <TableCell className="text-right font-bold text-red-600">
+                                            ₹{member.totalPendingAmount}
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-col gap-2">
+                                                {member.pendingMonths.map((item) => {
+                                                    const monthName = new Date(item.year, item.month - 1).toLocaleString('default', { month: 'short', year: '2-digit' });
+                                                    return (
+                                                        <div key={`${item.month}-${item.year}`} className="flex items-center gap-4">
+                                                            <span className="text-sm font-medium w-16">{monthName}</span>
+                                                            <PaymentDialog
+                                                                memberId={member.memberId}
+                                                                memberName={member.name}
+                                                                monthlyAmount={item.amount}
+                                                                currentPaid={0}
+                                                                month={item.month}
+                                                                year={item.year}
+                                                                triggerText="Pay"
+                                                                compact
+                                                            />
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}

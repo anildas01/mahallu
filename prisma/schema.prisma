@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Member {
+  id            Int          @id @default(autoincrement())
+  name          String
+  houseName     String?
+  phone         String?
+  monthlyAmount Int
+  status        MemberStatus @default(ACTIVE)
+  payments      Payment[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+model Payment {
+  id         Int           @id @default(autoincrement())
+  memberId   Int
+  month      Int
+  year       Int
+  amountDue  Int
+  amountPaid Int?
+  status     PaymentStatus
+  paidAt     DateTime?
+  remarks    String?
+  collectedBy String? // Track who collected it
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  
+  @@unique([memberId, month, year]) // Prevent duplicate valid payments for same period
+}
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum PaymentStatus {
+  PENDING
+  PARTIAL
+  PAID
+}

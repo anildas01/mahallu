@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Mahallu Fund Management System
+
+A comprehensive web application designed to manage Mahallu funds, member directories, and monthly collections efficiently. Built with Next.js, Prisma, and PostgreSQL.
+
+## Features
+
+### 1. Member Management
+*   **Directory:** Maintain a complete list of members with contact details, house names, and family info.
+*   **Status Tracking:** Track active/inactive members.
+*   **Detailed Profiles:** View individual member history, payment logs, and personal details.
+
+### 2. Collection & Payments
+*   **Monthly Collections:** Streamlined interface to view and collect monthly dues.
+*   **Pending Dues:** dedicated view to see members with outstanding payments.
+*   **Partial Payments:** Support for partial payments towards monthly dues.
+*   **Payment History:** Complete history of all transactions with dates and remarks.
+
+### 3. Financial Reporting
+*   **Monthly Reports:** Detailed breakdown of expected vs. collected amounts for any given month.
+*   **Yearly Overview:** High-level view of financial performance across the year.
+*   **Data Visualization:** Clear indicators for paid, pending, and partial statuses.
+*   **Export Ready:** Structured data that can be easily reviewed.
+
+### 4. Search & Filtering
+*   **Global Search:** Find members by name, phone number, or house name.
+*   **Advanced Filters:** Filter collections by month and year to track specific periods.
+
+## Tech Stack
+
+*   **Framework:** [Next.js 14](https://nextjs.org/) (App Router)
+*   **Database:** PostgreSQL
+*   **ORM:** [Prisma](https://www.prisma.io/)
+*   **UI Components:** [Shadcn/ui](https://ui.shadcn.com/)
+*   **Styling:** Tailwind CSS
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+*   Node.js 18+
+*   PostgreSQL installed and running
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Installation
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/yourusername/mahallu-fund.git
+    cd mahallu-fund
+    ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2.  **Install dependencies:**
+    ```bash
+    npm install
+    # or
+    pnpm install
+    ```
 
-## Learn More
+3.  **Environment Setup:**
+    Create a `.env` file in the root directory and add your database connection string:
+    ```env
+    DATABASE_URL="postgresql://user:password@localhost:5432/mahallu_fund?schema=public"
+    ```
 
-To learn more about Next.js, take a look at the following resources:
+4.  **Database Setup:**
+    Run migrations to set up your database schema:
+    ```bash
+    npx prisma migrate dev
+    ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+5.  **Run the development server:**
+    ```bash
+    npm run dev
+    # or
+    pnpm dev
+    ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+    Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-## Deploy on Vercel
+## Usage
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+*   **Dashboard:** Overview of key metrics.
+*   **Members:** Add new members or edit existing ones.
+*   **Collections:** "Pending Collections" tab shows who owes money. Use the filters to check specific months.
+*   **Reports:** accurate financial reports for auditing.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## License
+
+This project is licensed under the MIT License.
