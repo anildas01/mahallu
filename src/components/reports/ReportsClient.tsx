@@ -8,6 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { YearlyReportItem } from "@/actions/report.actions";
 import { cn } from "@/lib/utils";
 import { MonthlyReportView } from "@/components/reports/MonthlyReportView";
+import { Button } from "@/components/ui/button";
+import { Download, Share2 } from "lucide-react";
 
 interface ReportsClientProps {
     initialYear: number;
@@ -39,11 +41,80 @@ export function ReportsClient({ initialYear, report }: ReportsClientProps) {
         setIsViewOpen(true);
     };
 
+    const handleExportExcel = async () => {
+        const XLSX = await import('xlsx');
+        const worksheet = XLSX.utils.json_to_sheet(report.map(item => ({
+            Period: `${item.monthName} ${initialYear}`,
+            Collected: item.paidAmount,
+            Expected: item.expectedAmount,
+            Pending: item.pendingAmount,
+            Performance: `${Math.round((item.paidAmount / (item.expectedAmount || 1)) * 100)}%`
+        })));
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, `Reports ${initialYear}`);
+        XLSX.writeFile(workbook, `Mahallu_Report_${initialYear}.xlsx`);
+    };
+
+    const handleExportPDF = async () => {
+        const jsPDF = (await import('jspdf')).default;
+        const autoTable = (await import('jspdf-autotable')).default;
+
+        const doc = new jsPDF();
+
+        doc.setFontSize(18);
+        doc.text(`Mahallu Fund Report - ${initialYear}`, 14, 22);
+
+        doc.setFontSize(11);
+        doc.setTextColor(100);
+
+        // Calculate totals
+        const totalCollected = report.reduce((sum, item) => sum + item.paidAmount, 0);
+        const totalExpected = report.reduce((sum, item) => sum + item.expectedAmount, 0);
+        const totalPending = report.reduce((sum, item) => sum + item.pendingAmount, 0);
+
+        doc.text(`Total Collected: ${totalCollected.toLocaleString()}`, 14, 30);
+        doc.text(`Total Expected: ${totalExpected.toLocaleString()}`, 14, 36);
+        doc.text(`Total Pending: ${totalPending.toLocaleString()}`, 14, 42);
+
+        autoTable(doc, {
+            startY: 50,
+            head: [['Period', 'Collected', 'Expected', 'Pending', 'Performance']],
+            body: report.map(item => [
+                `${item.monthName} ${initialYear}`,
+                item.paidAmount.toLocaleString(),
+                item.expectedAmount.toLocaleString(),
+                item.pendingAmount.toLocaleString(),
+                `${Math.round((item.paidAmount / (item.expectedAmount || 1)) * 100)}%`
+            ]),
+            headStyles: { fillColor: [22, 163, 74] }, // Green header
+        });
+
+        doc.save(`Mahallu_Report_${initialYear}.pdf`);
+    };
+
+    const handleShare = () => {
+        const totalCollected = report.reduce((sum, item) => sum + item.paidAmount, 0);
+        const totalPending = report.reduce((sum, item) => sum + item.pendingAmount, 0);
+
+        const text = `*Mahallu Fund Report - ${initialYear}*\n\nTotal Collected: ₹${totalCollected.toLocaleString()}\nTotal Pending: ₹${totalPending.toLocaleString()}\n\nView details: ${window.location.href}`;
+        const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+    };
+
     return (
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
                 <h1 className="text-3xl font-bold tracking-tight">Financial Reports</h1>
                 <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={handleExportExcel} className="hidden sm:flex">
+                        <Download className="mr-2 h-4 w-4" /> Excel
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleExportPDF}>
+                        <Download className="mr-2 h-4 w-4" /> PDF
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleShare}>
+                        <Share2 className="mr-2 h-4 w-4" /> Share
+                    </Button>
                     <Select value={String(initialYear)} onValueChange={handleYearChange}>
                         <SelectTrigger className="w-[120px]">
                             <SelectValue placeholder="Year" />

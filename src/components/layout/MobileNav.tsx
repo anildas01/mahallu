@@ -2,7 +2,7 @@
 
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Menu, LayoutDashboard, Users, Wallet, FileBarChart, LogOut } from "lucide-react";
+import { Menu, LayoutDashboard, Users, Wallet, FileBarChart, LogOut, CreditCard } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,7 @@ const links = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
     { name: "Members", href: "/members", icon: Users },
     { name: "Collections", href: "/collections", icon: Wallet },
+    { name: "Expenses", href: "/expenses", icon: CreditCard },
     { name: "Reports", href: "/reports", icon: FileBarChart },
 ];
 

@@ -6,8 +6,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getMonthlyReport, MonthlyReportSummary } from "@/actions/report.actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2 } from "lucide-react";
+import { Loader2, Share2 } from "lucide-react";
 import { PaymentDialog } from "@/components/collections/PaymentDialog";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
@@ -43,10 +44,58 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent side="right" className="w-full sm:max-w-4xl overflow-y-auto sm:w-[800px]">
                 <SheetHeader className="mb-6">
-                    <SheetTitle className="text-2xl">{monthName} {year} Detailed Report</SheetTitle>
-                    <SheetDescription>
-                        Detailed breakdown of collections and pending payments for {monthName} {year}.
-                    </SheetDescription>
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div>
+                            <SheetTitle className="text-2xl">{monthName} {year} Detailed Report</SheetTitle>
+                            <SheetDescription>
+                                Detailed breakdown of collections and pending payments.
+                            </SheetDescription>
+                        </div>
+                        <div className="flex gap-2">
+                            <Button variant="outline" size="sm" onClick={async () => {
+                                if (!data) return;
+                                const XLSX = await import('xlsx');
+                                const worksheet = XLSX.utils.json_to_sheet(data.details.map(m => ({
+                                    Member: m.name,
+                                    House: m.houseName,
+                                    Status: m.status,
+                                    Due: m.amountDue,
+                                    Paid: m.amountPaid,
+                                    Balance: m.pendingAmount
+                                })));
+                                const workbook = XLSX.utils.book_new();
+                                XLSX.utils.book_append_sheet(workbook, worksheet, `${monthName} ${year}`);
+                                XLSX.writeFile(workbook, `Report_${monthName}_${year}.xlsx`);
+                            }}>
+                                <Share2 className="mr-2 h-4 w-4 rotate-180" /> Excel
+                            </Button>
+
+                            <Button variant="outline" size="sm" onClick={async () => {
+                                if (!data) return;
+                                const jsPDF = (await import('jspdf')).default;
+                                const autoTable = (await import('jspdf-autotable')).default;
+                                const doc = new jsPDF();
+
+                                doc.text(`${monthName} ${year} Detailed Report`, 14, 22);
+
+                                autoTable(doc, {
+                                    startY: 30,
+                                    head: [['Member', 'House', 'Status', 'Due', 'Paid', 'Balance']],
+                                    body: data.details.map(m => [
+                                        m.name,
+                                        m.houseName || '',
+                                        m.status,
+                                        m.amountDue,
+                                        m.amountPaid,
+                                        m.pendingAmount
+                                    ]),
+                                });
+                                doc.save(`Report_${monthName}_${year}.pdf`);
+                            }}>
+                                <Share2 className="mr-2 h-4 w-4 rotate-180" /> PDF
+                            </Button>
+                        </div>
+                    </div>
                 </SheetHeader>
 
                 {isPending || !data ? (
@@ -134,16 +183,30 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                                         <TableCell className="text-right text-green-600">₹{member.amountPaid}</TableCell>
                                                         <TableCell className="text-right text-red-600 font-bold">₹{member.pendingAmount}</TableCell>
                                                         <TableCell className="text-center">
-                                                            <PaymentDialog
-                                                                memberId={member.memberId}
-                                                                memberName={member.name}
-                                                                monthlyAmount={member.amountDue}
-                                                                currentPaid={member.amountPaid}
-                                                                month={month}
-                                                                year={year}
-                                                                triggerText="Pay"
-                                                                compact
-                                                            />
+                                                            <div className="flex items-center justify-center gap-2">
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-100"
+                                                                    title="Send WhatsApp Reminder"
+                                                                    onClick={() => {
+                                                                        const text = `Assalamu Alaikum ${member.name}, checking in regarding your Mahallu Fund dues of ₹${member.pendingAmount} for ${monthName} ${year}. Jazakallah Khair.`;
+                                                                        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                                                                    }}
+                                                                >
+                                                                    <Share2 className="h-4 w-4" />
+                                                                </Button>
+                                                                <PaymentDialog
+                                                                    memberId={member.memberId}
+                                                                    memberName={member.name}
+                                                                    monthlyAmount={member.amountDue}
+                                                                    currentPaid={member.amountPaid}
+                                                                    month={month}
+                                                                    year={year}
+                                                                    triggerText="Pay"
+                                                                    compact
+                                                                />
+                                                            </div>
                                                         </TableCell>
                                                     </TableRow>
                                                 ))

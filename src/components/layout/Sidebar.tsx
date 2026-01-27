@@ -8,13 +8,15 @@ import {
   Users,
   Wallet,
   FileBarChart,
-  LogOut
+  LogOut,
+  CreditCard
 } from "lucide-react";
 
 const links = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
   { name: "Members", href: "/members", icon: Users },
   { name: "Collections", href: "/collections", icon: Wallet },
+  { name: "Expenses", href: "/expenses", icon: CreditCard },
   { name: "Reports", href: "/reports", icon: FileBarChart },
 ];
 

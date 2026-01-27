@@ -2,9 +2,10 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
+import { Search, Share2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { PaymentDialog } from "./PaymentDialog";
 import { CollectionPendingMember } from "@/actions/payment.actions";
 import {
@@ -152,7 +153,20 @@ export function PendingCollectionList({ data }: PendingCollectionListProps) {
                                         <TableCell className="align-top py-4 text-center">
                                             <div className="flex flex-col gap-2 items-center">
                                                 {member.pendingMonths.map((item) => (
-                                                    <div key={`${item.month}-${item.year}`} className="h-7 flex items-center">
+                                                    <div key={`${item.month}-${item.year}`} className="h-7 flex items-center gap-2">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-7 w-7 text-green-600 hover:text-green-700 hover:bg-green-100"
+                                                            title="Send WhatsApp Reminder"
+                                                            onClick={() => {
+                                                                const monthName = new Date(item.year, item.month - 1).toLocaleString('default', { month: 'long' });
+                                                                const text = `Assalamu Alaikum ${member.name}, checking in regarding your Mahallu Fund dues of ₹${item.amount} for ${monthName} ${item.year}. Jazakallah Khair.`;
+                                                                window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                                                            }}
+                                                        >
+                                                            <Share2 className="h-3 w-3" />
+                                                        </Button>
                                                         <PaymentDialog
                                                             memberId={member.memberId}
                                                             memberName={member.name}
