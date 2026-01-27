@@ -55,7 +55,7 @@ export default function ReportsPage() {
           <CardHeader>
             <CardTitle>Year General Report</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>

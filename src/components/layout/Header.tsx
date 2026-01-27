@@ -1,10 +1,12 @@
 import { Bell, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { MobileNav } from "./MobileNav";
 
 export function Header() {
     return (
         <header className="h-16 border-b px-6 flex items-center justify-between bg-background sticky top-0 z-10">
             <div className="flex items-center gap-4 w-full max-w-sm">
+                <MobileNav />
                 <div className="relative w-full">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input

@@ -22,7 +22,7 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="w-64 border-r bg-card min-h-screen flex flex-col transition-all duration-300">
+    <aside className="w-64 border-r bg-card min-h-screen hidden md:flex flex-col transition-all duration-300">
       <div className="h-16 flex items-center px-6 border-b">
         <h2 className="text-xl font-bold tracking-tight text-primary">Mahallu Fund</h2>
       </div>
