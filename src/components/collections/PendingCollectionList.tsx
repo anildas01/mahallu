@@ -114,8 +114,8 @@ export function PendingCollectionList({ data }: PendingCollectionListProps) {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Member</TableHead>
-                                <TableHead>House</TableHead>
-                                <TableHead>Phone</TableHead>
+                                <TableHead className="text-center">House</TableHead>
+                                <TableHead className="text-center">Phone</TableHead>
                                 <TableHead className="text-right">Total Due</TableHead>
                                 <TableHead>Pending Months</TableHead>
                             </TableRow>
@@ -131,13 +131,13 @@ export function PendingCollectionList({ data }: PendingCollectionListProps) {
                                 data.map((member) => (
                                     <TableRow key={member.memberId}>
                                         <TableCell className="font-medium">{member.name}</TableCell>
-                                        <TableCell>{member.houseName}</TableCell>
-                                        <TableCell>{member.phone || "-"}</TableCell>
+                                        <TableCell className="text-center">{member.houseName}</TableCell>
+                                        <TableCell className="text-center">{member.phone || "-"}</TableCell>
                                         <TableCell className="text-right font-bold text-red-600">
                                             ₹{member.totalPendingAmount}
                                         </TableCell>
                                         <TableCell>
-                                            <div className="flex flex-col gap-2">
+                                            <div className="flex flex-col gap-2 items-end sm:items-start">
                                                 {member.pendingMonths.map((item) => {
                                                     const monthName = new Date(item.year, item.month - 1).toLocaleString('default', { month: 'short', year: '2-digit' });
                                                     return (
