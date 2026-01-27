@@ -117,7 +117,8 @@ export function PendingCollectionList({ data }: PendingCollectionListProps) {
                                 <TableHead className="text-center">House</TableHead>
                                 <TableHead className="text-center">Phone</TableHead>
                                 <TableHead className="text-right">Total Due</TableHead>
-                                <TableHead>Pending Months</TableHead>
+                                <TableHead className="text-center">Pending Month</TableHead>
+                                <TableHead className="text-center">Action</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -130,32 +131,40 @@ export function PendingCollectionList({ data }: PendingCollectionListProps) {
                             ) : (
                                 data.map((member) => (
                                     <TableRow key={member.memberId}>
-                                        <TableCell className="font-medium">{member.name}</TableCell>
-                                        <TableCell className="text-center">{member.houseName}</TableCell>
-                                        <TableCell className="text-center">{member.phone || "-"}</TableCell>
-                                        <TableCell className="text-right font-bold text-red-600">
+                                        <TableCell className="font-medium align-top py-4">{member.name}</TableCell>
+                                        <TableCell className="text-center align-top py-4">{member.houseName}</TableCell>
+                                        <TableCell className="text-center align-top py-4">{member.phone || "-"}</TableCell>
+                                        <TableCell className="text-right font-bold text-red-600 align-top py-4">
                                             ₹{member.totalPendingAmount}
                                         </TableCell>
-                                        <TableCell>
-                                            <div className="flex flex-col gap-2 items-end sm:items-start">
+                                        <TableCell className="text-center align-top py-4">
+                                            <div className="flex flex-col gap-3 items-center">
                                                 {member.pendingMonths.map((item) => {
                                                     const monthName = new Date(item.year, item.month - 1).toLocaleString('default', { month: 'short', year: '2-digit' });
                                                     return (
-                                                        <div key={`${item.month}-${item.year}`} className="flex items-center gap-4">
-                                                            <span className="text-sm font-medium w-16">{monthName}</span>
-                                                            <PaymentDialog
-                                                                memberId={member.memberId}
-                                                                memberName={member.name}
-                                                                monthlyAmount={item.amount}
-                                                                currentPaid={0}
-                                                                month={item.month}
-                                                                year={item.year}
-                                                                triggerText="Pay"
-                                                                compact
-                                                            />
+                                                        <div key={`${item.month}-${item.year}`} className="flex items-center">
+                                                            <span className="text-sm font-medium">{monthName}</span>
                                                         </div>
                                                     );
                                                 })}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="align-top py-4 text-center">
+                                            <div className="flex flex-col gap-2 items-center">
+                                                {member.pendingMonths.map((item) => (
+                                                    <div key={`${item.month}-${item.year}`} className="h-7 flex items-center">
+                                                        <PaymentDialog
+                                                            memberId={member.memberId}
+                                                            memberName={member.name}
+                                                            monthlyAmount={item.amount}
+                                                            currentPaid={0}
+                                                            month={item.month}
+                                                            year={item.year}
+                                                            triggerText="Pay"
+                                                            compact
+                                                        />
+                                                    </div>
+                                                ))}
                                             </div>
                                         </TableCell>
                                     </TableRow>
