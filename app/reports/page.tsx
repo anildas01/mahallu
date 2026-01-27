@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { getYearlyReport, YearlyReportItem } from "@/actions/report.actions";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MonthlyReportView } from "@/components/reports/MonthlyReportView";
 
 export default function ReportsPage() {
   const [year, setYear] = useState<string>(String(new Date().getFullYear()));
@@ -24,6 +25,18 @@ export default function ReportsPage() {
       const data = await getYearlyReport(Number(year));
       setReport(data);
     });
+  };
+
+  const [selectedMonth, setSelectedMonth] = useState<{ month: number; year: number; monthName: string } | null>(null);
+  const [isViewOpen, setIsViewOpen] = useState(false);
+
+  const handleMonthClick = (item: YearlyReportItem) => {
+    setSelectedMonth({
+      month: item.month,
+      year: Number(year),
+      monthName: item.monthName
+    });
+    setIsViewOpen(true);
   };
 
   return (
@@ -73,7 +86,11 @@ export default function ReportsPage() {
                     : 0;
 
                   return (
-                    <TableRow key={item.month}>
+                    <TableRow
+                      key={item.month}
+                      className="cursor-pointer hover:bg-muted/50 transition-colors"
+                      onClick={() => handleMonthClick(item)}
+                    >
                       <TableCell className="font-medium">{item.monthName} {year}</TableCell>
                       <TableCell className="text-green-600 font-medium">₹{item.paidAmount.toLocaleString()}</TableCell>
                       <TableCell>₹{item.expectedAmount.toLocaleString()}</TableCell>
@@ -92,6 +109,16 @@ export default function ReportsPage() {
             </Table>
           </CardContent>
         </Card>
+      )}
+
+      {selectedMonth && (
+        <MonthlyReportView
+          open={isViewOpen}
+          onOpenChange={setIsViewOpen}
+          month={selectedMonth.month}
+          year={selectedMonth.year}
+          monthName={selectedMonth.monthName}
+        />
       )}
     </div>
   );
