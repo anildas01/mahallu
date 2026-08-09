@@ -44,10 +44,33 @@ export async function deleteExpense(id: number) {
     try {
         await prisma.expense.delete({ where: { id } });
         revalidatePath('/expenses');
+        revalidatePath('/history');
         revalidatePath('/');
         return { success: true };
     } catch (error) {
         console.error("Error deleting expense:", error);
         return { success: false, error: "Failed to delete expense" };
+    }
+}
+
+export async function updateExpense(id: number, data: ExpenseData) {
+    try {
+        await prisma.expense.update({
+            where: { id },
+            data: {
+                title: data.title,
+                amount: data.amount,
+                category: data.category,
+                description: data.description,
+                date: data.date,
+            }
+        });
+        revalidatePath('/expenses');
+        revalidatePath('/history');
+        revalidatePath('/');
+        return { success: true };
+    } catch (error) {
+        console.error("Error updating expense:", error);
+        return { success: false, error: "Failed to update expense" };
     }
 }

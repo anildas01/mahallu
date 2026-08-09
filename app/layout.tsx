@@ -1,5 +1,5 @@
 import "./globals.css";
-import { AppLayout } from "@/components/layout/AppLayout";
+import { Toaster } from "sonner";
 
 export default function RootLayout({
   children,
@@ -9,7 +9,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <AppLayout>{children}</AppLayout>
+        {children}
+        <Toaster />
       </body>
     </html>
   );

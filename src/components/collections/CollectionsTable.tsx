@@ -94,7 +94,8 @@ export function CollectionsTable({ data, month, year }: CollectionsTableProps) {
                 </div>
             </div>
 
-            <div className="rounded-md border bg-card">
+            {/* Desktop View */}
+            <div className="hidden md:block rounded-md border bg-card">
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -146,6 +147,48 @@ export function CollectionsTable({ data, month, year }: CollectionsTableProps) {
                         )}
                     </TableBody>
                 </Table>
+            </div>
+
+            {/* Mobile View */}
+            <div className="grid grid-cols-1 gap-4 md:hidden">
+                {data.length === 0 ? (
+                    <div className="text-center p-4 text-muted-foreground border rounded-md bg-card">
+                        No active members found.
+                    </div>
+                ) : (
+                    data.map((item) => (
+                        <div key={item.memberId} className="flex flex-col p-4 border rounded-md bg-card gap-3">
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <h3 className="font-medium text-lg">{item.name}</h3>
+                                    <p className="text-sm text-muted-foreground">{item.houseName || "No house info"}</p>
+                                </div>
+                                <Badge variant={
+                                    item.status === "PAID" ? "default" :
+                                        item.status === "PARTIAL" ? "secondary" : "outline"
+                                }>
+                                    {item.status}
+                                </Badge>
+                            </div>
+                            <div className="flex justify-between items-center text-sm">
+                                <span className="text-muted-foreground">Due: ₹{item.monthlyAmount}</span>
+                                <span className={item.paidAmount > 0 ? "text-green-600 font-medium" : "text-muted-foreground"}>
+                                    Paid: ₹{item.paidAmount}
+                                </span>
+                            </div>
+                            <div className="flex justify-end pt-2 border-t mt-1">
+                                <PaymentDialog
+                                    memberId={item.memberId}
+                                    memberName={item.name}
+                                    monthlyAmount={item.monthlyAmount}
+                                    currentPaid={item.paidAmount}
+                                    month={month}
+                                    year={year}
+                                />
+                            </div>
+                        </div>
+                    ))
+                )}
             </div>
         </div>
     );

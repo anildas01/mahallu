@@ -66,11 +66,9 @@ export function ExpenseDialog() {
             if (result.success) {
                 setOpen(false);
                 reset();
-                // toast.success("Expense added successfully");
-                alert("Expense added successfully"); // Fallback
+                toast.success("Expense added successfully");
             } else {
-                // toast.error("Failed to add expense");
-                alert("Failed to add expense");
+                toast.error("Failed to add expense");
             }
         });
     };

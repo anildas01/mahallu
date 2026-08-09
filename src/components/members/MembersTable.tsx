@@ -49,7 +49,8 @@ export function MembersTable({ members }: MembersTableProps) {
                 </div>
             </div>
 
-            <div className="rounded-md border bg-card overflow-x-auto">
+            {/* Desktop View */}
+            <div className="hidden md:block rounded-md border bg-card overflow-x-auto">
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -91,6 +92,37 @@ export function MembersTable({ members }: MembersTableProps) {
                         )}
                     </TableBody>
                 </Table>
+            </div>
+
+            {/* Mobile View */}
+            <div className="grid grid-cols-1 gap-4 md:hidden">
+                {members.length === 0 ? (
+                    <div className="text-center p-4 text-muted-foreground border rounded-md bg-card">
+                        No members found.
+                    </div>
+                ) : (
+                    members.map((member) => (
+                        <div key={member.id} className="flex flex-col p-4 border rounded-md bg-card gap-3">
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <h3 className="font-medium text-lg">{member.name}</h3>
+                                    <p className="text-sm text-muted-foreground">{member.houseName || "No house info"}</p>
+                                </div>
+                                <Badge variant={member.status === "ACTIVE" ? "default" : "secondary"}>
+                                    {member.status}
+                                </Badge>
+                            </div>
+                            <div className="flex justify-between items-center text-sm">
+                                <span className="text-muted-foreground">{member.phone || "No phone"}</span>
+                                <span className="font-semibold text-primary">₹{member.monthlyAmount}/mo</span>
+                            </div>
+                            <div className="flex justify-end gap-2 pt-2 border-t mt-1">
+                                <EditMemberDialog member={member} />
+                                <DeleteMemberDialog member={member} />
+                            </div>
+                        </div>
+                    ))
+                )}
             </div>
         </div>
     );

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -9,7 +10,8 @@ import {
   Wallet,
   FileBarChart,
   LogOut,
-  CreditCard
+  CreditCard,
+  History
 } from "lucide-react";
 
 const links = [
@@ -18,6 +20,7 @@ const links = [
   { name: "Collections", href: "/collections", icon: Wallet },
   { name: "Expenses", href: "/expenses", icon: CreditCard },
   { name: "Reports", href: "/reports", icon: FileBarChart },
+  { name: "History", href: "/history", icon: History },
 ];
 
 export function Sidebar() {
@@ -53,7 +56,10 @@ export function Sidebar() {
       </nav>
 
       <div className="p-4 border-t">
-        <button className="flex items-center gap-3 px-3 py-2 w-full text-sm font-medium text-destructive hover:bg-destructive/10 rounded-md transition-colors">
+        <button 
+          onClick={() => signOut()}
+          className="flex items-center gap-3 px-3 py-2 w-full text-sm font-medium text-destructive hover:bg-destructive/10 rounded-md transition-colors"
+        >
           <LogOut className="h-4 w-4" />
           Sign Out
         </button>

@@ -283,3 +283,117 @@ export async function recordPayment(
   revalidatePath("/collections");
   revalidatePath("/"); // Update dashboard stats too
 }
+
+// History specific actions
+export async function addHistoricalPayment(
+  memberId: number,
+  amount: number,
+  month: number,
+  year: number,
+  paidAt: Date,
+  remarks?: string
+) {
+  const member = await prisma.member.findUnique({ where: { id: memberId } });
+  if (!member) throw new Error("Member not found");
+
+  const amountDue = member.monthlyAmount;
+  let status: PaymentStatus = PaymentStatus.PAID;
+
+  if (amount < amountDue) {
+    status = PaymentStatus.PARTIAL;
+  }
+
+  const existingPayment = await prisma.payment.findFirst({
+    where: { memberId, month, year }
+  });
+
+  if (existingPayment) {
+    return { success: false, error: "A payment for this month and year already exists." };
+  }
+
+  await prisma.payment.create({
+    data: {
+      memberId,
+      month,
+      year,
+      amountDue,
+      amountPaid: amount,
+      status,
+      paidAt,
+      remarks
+    }
+  });
+
+  revalidatePath("/history");
+  revalidatePath("/collections");
+  revalidatePath("/");
+  return { success: true };
+}
+
+export async function updatePayment(
+  paymentId: number,
+  amount: number,
+  paidAt?: Date,
+  remarks?: string
+) {
+  const payment = await prisma.payment.findUnique({ 
+    where: { id: paymentId },
+    include: { member: true }
+  });
+  
+  if (!payment) throw new Error("Payment not found");
+
+  const amountDue = payment.amountDue;
+  let status: PaymentStatus = PaymentStatus.PAID;
+
+  if (amount < amountDue) {
+    status = PaymentStatus.PARTIAL;
+  }
+
+  await prisma.payment.update({
+    where: { id: paymentId },
+    data: {
+      amountPaid: amount,
+      status,
+      paidAt: paidAt || payment.paidAt,
+      remarks: remarks !== undefined ? remarks : payment.remarks
+    }
+  });
+
+  revalidatePath("/history");
+  revalidatePath("/collections");
+  revalidatePath("/");
+  return { success: true };
+}
+
+export async function deletePayment(paymentId: number) {
+  try {
+    await prisma.payment.delete({ where: { id: paymentId } });
+    revalidatePath("/history");
+    revalidatePath("/collections");
+    revalidatePath("/");
+    return { success: true };
+  } catch (error) {
+    console.error("Delete payment error:", error);
+    return { success: false, error: "Failed to delete payment" };
+  }
+}
+
+export async function getHistoricalPayments(limit = 100) {
+  return await prisma.payment.findMany({
+    where: {
+      status: { not: "PENDING" }
+    },
+    include: {
+      member: {
+        select: { name: true, houseName: true }
+      }
+    },
+    orderBy: [
+      { year: 'desc' },
+      { month: 'desc' },
+      { paidAt: 'desc' }
+    ],
+    take: limit
+  });
+}

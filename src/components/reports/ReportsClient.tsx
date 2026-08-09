@@ -105,7 +105,7 @@ export function ReportsClient({ initialYear, report }: ReportsClientProps) {
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
                 <h1 className="text-3xl font-bold tracking-tight">Financial Reports</h1>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2 justify-start sm:justify-end">
                     <Button variant="outline" size="sm" onClick={handleExportExcel} className="hidden sm:flex">
                         <Download className="mr-2 h-4 w-4" /> Excel
                     </Button>
@@ -130,51 +130,94 @@ export function ReportsClient({ initialYear, report }: ReportsClientProps) {
                 </div>
             </div>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Year General Report</CardTitle>
-                </CardHeader>
-                <CardContent className="overflow-x-auto">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Period</TableHead>
-                                <TableHead>Collected</TableHead>
-                                <TableHead>Expected</TableHead>
-                                <TableHead>Pending</TableHead>
-                                <TableHead>Performance</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {report.map((item) => {
-                                const performance = item.expectedAmount > 0
-                                    ? Math.round((item.paidAmount / item.expectedAmount) * 100)
-                                    : 0;
+            {/* Desktop View */}
+            <div className="hidden md:block">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Year General Report</CardTitle>
+                    </CardHeader>
+                    <CardContent className="overflow-x-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Period</TableHead>
+                                    <TableHead>Collected</TableHead>
+                                    <TableHead>Expected</TableHead>
+                                    <TableHead>Pending</TableHead>
+                                    <TableHead>Performance</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {report.map((item) => {
+                                    const performance = item.expectedAmount > 0
+                                        ? Math.round((item.paidAmount / item.expectedAmount) * 100)
+                                        : 0;
 
-                                return (
-                                    <TableRow
-                                        key={item.month}
-                                        className="cursor-pointer hover:bg-muted/50 transition-colors"
-                                        onClick={() => handleMonthClick(item)}
-                                    >
-                                        <TableCell className="font-medium">{item.monthName} {initialYear}</TableCell>
-                                        <TableCell className="text-green-600 font-medium">₹{item.paidAmount.toLocaleString()}</TableCell>
-                                        <TableCell>₹{item.expectedAmount.toLocaleString()}</TableCell>
-                                        <TableCell className="text-red-600 font-medium">₹{item.pendingAmount.toLocaleString()}</TableCell>
-                                        <TableCell>
-                                            <div className="flex items-center gap-2">
-                                                <span className={cn("text-sm font-bold", performance === 100 ? "text-green-600" : performance < 50 ? "text-red-600" : "text-yellow-600")}>
-                                                    {performance}%
-                                                </span>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                )
-                            })}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+                                    return (
+                                        <TableRow
+                                            key={item.month}
+                                            className="cursor-pointer hover:bg-muted/50 transition-colors"
+                                            onClick={() => handleMonthClick(item)}
+                                        >
+                                            <TableCell className="font-medium">{item.monthName} {initialYear}</TableCell>
+                                            <TableCell className="text-green-600 font-medium">₹{item.paidAmount.toLocaleString()}</TableCell>
+                                            <TableCell>₹{item.expectedAmount.toLocaleString()}</TableCell>
+                                            <TableCell className="text-red-600 font-medium">₹{item.pendingAmount.toLocaleString()}</TableCell>
+                                            <TableCell>
+                                                <div className="flex items-center gap-2">
+                                                    <span className={cn("text-sm font-bold", performance === 100 ? "text-green-600" : performance < 50 ? "text-red-600" : "text-yellow-600")}>
+                                                        {performance}%
+                                                    </span>
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    )
+                                })}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </div>
+
+            {/* Mobile View */}
+            <div className="md:hidden space-y-4">
+                <h2 className="text-xl font-semibold tracking-tight">Year General Report</h2>
+                <div className="grid grid-cols-1 gap-4">
+                    {report.map((item) => {
+                        const performance = item.expectedAmount > 0
+                            ? Math.round((item.paidAmount / item.expectedAmount) * 100)
+                            : 0;
+                        return (
+                            <div 
+                                key={item.month} 
+                                className="flex flex-col p-4 border rounded-md bg-card gap-2 cursor-pointer hover:bg-muted/50 transition-colors"
+                                onClick={() => handleMonthClick(item)}
+                            >
+                                <div className="flex justify-between items-start">
+                                    <h3 className="font-medium text-lg leading-tight">{item.monthName} {initialYear}</h3>
+                                    <span className={cn("text-sm font-bold", performance === 100 ? "text-green-600" : performance < 50 ? "text-red-600" : "text-yellow-600")}>
+                                        {performance}%
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t text-sm">
+                                    <div>
+                                        <p className="text-muted-foreground text-xs">Collected</p>
+                                        <p className="text-green-600 font-medium">₹{item.paidAmount.toLocaleString()}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-muted-foreground text-xs">Expected</p>
+                                        <p>₹{item.expectedAmount.toLocaleString()}</p>
+                                    </div>
+                                    <div className="col-span-2">
+                                        <p className="text-muted-foreground text-xs">Pending</p>
+                                        <p className="text-red-600 font-medium">₹{item.pendingAmount.toLocaleString()}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )
+                    })}
+                </div>
+            </div>
 
             {selectedMonth && (
                 <MonthlyReportView
