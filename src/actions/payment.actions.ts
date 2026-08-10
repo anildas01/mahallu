@@ -317,7 +317,8 @@ export async function getMemberPendingAndFutureMonths(memberId: number): Promise
 export async function recordMultiplePayments(
   memberId: number,
   payments: { month: number; year: number; amount: number }[],
-  remarks?: string
+  remarks?: string,
+  isGpay: boolean = false
 ) {
   const member = await prisma.member.findUnique({ where: { id: memberId } });
   if (!member) throw new Error("Member not found");
@@ -342,7 +343,8 @@ export async function recordMultiplePayments(
             amountPaid: newPaid,
             status,
             paidAt: new Date(),
-            remarks: remarks || existingPayment.remarks
+            remarks: remarks || existingPayment.remarks,
+            isGpay
           }
         });
       } else {
@@ -357,7 +359,8 @@ export async function recordMultiplePayments(
             amountPaid: p.amount,
             status,
             paidAt: new Date(),
-            remarks
+            remarks,
+            isGpay
           }
         });
       }
@@ -428,7 +431,8 @@ export async function addHistoricalPayment(
   year: number,
   paidAt: Date | null,
   remarks?: string,
-  isPaid: boolean = true
+  isPaid: boolean = true,
+  isGpay: boolean = false
 ) {
   try {
     const member = await prisma.member.findUnique({ where: { id: memberId } });
@@ -464,7 +468,8 @@ export async function addHistoricalPayment(
         amountPaid: finalAmountPaid,
         status,
         paidAt: finalPaidAt,
-        remarks
+        remarks,
+        isGpay
       }
     });
 
@@ -486,7 +491,8 @@ export async function addBulkHistoricalPayments(
     amount: number;
     isPaid: boolean;
     paidAt: Date | null;
-  }[]
+  }[],
+  isGpay: boolean = false
 ) {
   try {
     const member = await prisma.member.findUnique({ where: { id: memberId } });
@@ -519,7 +525,8 @@ export async function addBulkHistoricalPayments(
             data: {
               amountPaid: finalAmountPaid,
               status,
-              paidAt: finalPaidAt
+              paidAt: finalPaidAt,
+              isGpay
             }
           });
         } else {
@@ -531,7 +538,8 @@ export async function addBulkHistoricalPayments(
               amountDue,
               amountPaid: finalAmountPaid,
               status,
-              paidAt: finalPaidAt
+              paidAt: finalPaidAt,
+              isGpay
             }
           });
         }
@@ -552,7 +560,8 @@ export async function updatePayment(
   paymentId: number,
   amount: number,
   paidAt?: Date,
-  remarks?: string
+  remarks?: string,
+  isGpay?: boolean
 ) {
   try {
     const payment = await prisma.payment.findUnique({ 
@@ -575,7 +584,8 @@ export async function updatePayment(
         amountPaid: amount,
         status,
         paidAt: paidAt || payment.paidAt,
-        remarks: remarks !== undefined ? remarks : payment.remarks
+        remarks: remarks !== undefined ? remarks : payment.remarks,
+        ...(isGpay !== undefined && { isGpay })
       }
     });
 

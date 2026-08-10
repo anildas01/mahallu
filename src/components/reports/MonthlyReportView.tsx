@@ -61,7 +61,8 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                     Status: m.status,
                                     Due: m.amountDue,
                                     Paid: m.amountPaid,
-                                    Balance: m.pendingAmount
+                                    Balance: m.pendingAmount,
+                                    GPay: m.isGpay ? "Yes" : "No"
                                 })));
                                 const workbook = XLSX.utils.book_new();
                                 XLSX.utils.book_append_sheet(workbook, worksheet, `${monthName} ${year}`);
@@ -80,14 +81,15 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
 
                                 autoTable(doc, {
                                     startY: 30,
-                                    head: [['Member', 'House', 'Status', 'Due', 'Paid', 'Balance']],
+                                    head: [['Member', 'House', 'Status', 'Due', 'Paid', 'Balance', 'GPay']],
                                     body: data.details.map(m => [
                                         m.name,
                                         m.houseName || '',
                                         m.status,
                                         m.amountDue,
                                         m.amountPaid,
-                                        m.pendingAmount
+                                        m.pendingAmount,
+                                        m.isGpay ? "Yes" : "No"
                                     ]),
                                 });
                                 doc.save(`Report_${monthName}_${year}.pdf`);
@@ -282,6 +284,7 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                                 <TableHead>Member</TableHead>
                                                 <TableHead className="text-center">House</TableHead>
                                                 <TableHead className="text-center">Status</TableHead>
+                                                <TableHead className="text-center">Method</TableHead>
                                                 <TableHead className="text-right">Paid / Due</TableHead>
                                             </TableRow>
                                         </TableHeader>
@@ -298,6 +301,13 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                                         <Badge variant={member.status === "PAID" ? "default" : member.status === "PARTIAL" ? "secondary" : "destructive"}>
                                                             {member.status}
                                                         </Badge>
+                                                    </TableCell>
+                                                    <TableCell className="text-center">
+                                                        {member.amountPaid > 0 ? (
+                                                            <Badge variant="outline" className={member.isGpay ? "text-blue-600 border-blue-200 bg-blue-50" : "text-green-600 border-green-200 bg-green-50"}>
+                                                                {member.isGpay ? "GPay" : "Cash"}
+                                                            </Badge>
+                                                        ) : "-"}
                                                     </TableCell>
                                                     <TableCell className="text-right whitespace-nowrap">
                                                         <span className="text-green-600 font-medium">₹{member.amountPaid}</span>
@@ -327,6 +337,14 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                                         {member.status}
                                                     </Badge>
                                                 </div>
+                                                {member.amountPaid > 0 && (
+                                                    <div className="flex justify-between items-center text-sm pt-2 border-t mt-1">
+                                                        <span className="text-muted-foreground">Payment Method</span>
+                                                        <Badge variant="outline" className={member.isGpay ? "text-blue-600 border-blue-200 bg-blue-50" : "text-green-600 border-green-200 bg-green-50"}>
+                                                            {member.isGpay ? "GPay" : "Cash"}
+                                                        </Badge>
+                                                    </div>
+                                                )}
                                                 <div className="flex justify-between items-center text-sm pt-2 border-t mt-1">
                                                     <span className="text-muted-foreground">Paid / Due</span>
                                                     <div>

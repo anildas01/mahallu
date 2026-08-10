@@ -43,6 +43,7 @@ import { Member } from "@prisma/client";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const itemSchema = z.object({
     month: z.number(),
@@ -81,6 +82,7 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
     const [startMonth, setStartMonth] = useState("");
     const [startYear, setStartYear] = useState(new Date().getFullYear().toString());
     const [listGenerated, setListGenerated] = useState(false);
+    const [isGpay, setIsGpay] = useState(false);
 
     const { register, handleSubmit, reset, setValue, watch, control, formState: { errors } } = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -171,13 +173,14 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
                 paidAt: item.isPaid ? new Date(item.paidAt) : null
             }));
 
-            const result = await addBulkHistoricalPayments(Number(values.memberId), payload);
+            const result = await addBulkHistoricalPayments(Number(values.memberId), payload, isGpay);
 
             if (result.success) {
                 setOpen(false);
                 reset();
                 setListGenerated(false);
                 setStartMonth("");
+                setIsGpay(false);
                 toast.success("Historical payments added successfully");
             } else {
                 toast.error(result.error || "Failed to add payments");
@@ -354,7 +357,21 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
                         </form>
                     )}
                 </div>
-                <DialogFooter>
+                <DialogFooter className="flex sm:justify-between items-center w-full">
+                    <div className="flex items-center space-x-2 w-full sm:w-auto mb-4 sm:mb-0">
+                        {listGenerated && fields.length > 0 && (
+                            <>
+                                <Checkbox 
+                                    id="bulk-gpay" 
+                                    checked={isGpay} 
+                                    onCheckedChange={(checked) => setIsGpay(checked === true)} 
+                                />
+                                <Label htmlFor="bulk-gpay" className="cursor-pointer font-medium">
+                                    All Paid via GPay
+                                </Label>
+                            </>
+                        )}
+                    </div>
                     <Button 
                         type="submit" 
                         form="bulk-history-form" 

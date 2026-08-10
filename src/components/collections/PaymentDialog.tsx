@@ -49,6 +49,7 @@ export function PaymentDialog({
     const [availableMonths, setAvailableMonths] = useState<PendingMonthDetails[]>([]);
     const [selectedPayments, setSelectedPayments] = useState<{ month: number; year: number; amount: number; isFuture: boolean }[]>([]);
     const [remarks, setRemarks] = useState("");
+    const [isGpay, setIsGpay] = useState(false);
     const [receiptData, setReceiptData] = useState<{amount: number; count: number; date: Date}>({ amount: 0, count: 0, date: new Date() });
 
     const receiptRef = useRef<HTMLDivElement>(null);
@@ -98,7 +99,7 @@ export function PaymentDialog({
 
         startTransition(async () => {
             try {
-                await recordMultiplePayments(memberId, selectedPayments, remarks);
+                await recordMultiplePayments(memberId, selectedPayments, remarks, isGpay);
                 setReceiptData({ amount: totalAmount, count: selectedPayments.length, date: new Date() });
                 setStep('success');
             } catch (error) {
@@ -115,6 +116,7 @@ export function PaymentDialog({
                 setStep('payment');
                 setSelectedPayments([]);
                 setRemarks("");
+                setIsGpay(false);
             }, 300);
         }
     }
@@ -355,6 +357,16 @@ export function PaymentDialog({
                                         placeholder="Optional"
                                         className="col-span-3"
                                     />
+                                </div>
+                                <div className="flex items-center space-x-2 mt-2 pt-2 border-t">
+                                    <Checkbox 
+                                        id="gpay" 
+                                        checked={isGpay} 
+                                        onCheckedChange={(checked) => setIsGpay(checked === true)} 
+                                    />
+                                    <Label htmlFor="gpay" className="cursor-pointer font-medium">
+                                        Paid via GPay
+                                    </Label>
                                 </div>
                             </div>
                         )}
