@@ -112,51 +112,53 @@ export default function ReportsPage() {
                             <CardTitle>Detailed Breakdown</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Member</TableHead>
-                                        <TableHead>House</TableHead>
-                                        <TableHead>Status</TableHead>
-                                        <TableHead className="text-right">Due</TableHead>
-                                        <TableHead className="text-right">Paid</TableHead>
-                                        <TableHead className="text-right">Pending</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {report.details.map((item) => (
-                                        <TableRow key={item.memberId}>
-                                            <TableCell className="font-medium">{item.name}</TableCell>
-                                            <TableCell>{item.houseName || "-"}</TableCell>
-                                            <TableCell>
-                                                <Badge
-                                                    variant={
-                                                        item.status === "PAID"
-                                                            ? "default"
-                                                            : item.status === "PARTIAL"
-                                                                ? "secondary"
-                                                                : "destructive"
-                                                    }
-                                                >
-                                                    {item.status}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell className="text-right">₹{item.amountDue}</TableCell>
-                                            <TableCell className="text-right text-green-600">₹{item.amountPaid}</TableCell>
-                                            <TableCell className="text-right text-red-600">
-                                                {item.pendingAmount > 0 ? `₹${item.pendingAmount}` : "-"}
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                    {report.details.length === 0 && (
+                            <div className="overflow-x-auto">
+                                <Table>
+                                    <TableHeader>
                                         <TableRow>
-                                            <TableCell colSpan={6} className="text-center py-4">
-                                                No active members found for this period.
-                                            </TableCell>
+                                            <TableHead>Member</TableHead>
+                                            <TableHead>House</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead className="text-right">Due</TableHead>
+                                            <TableHead className="text-right">Paid</TableHead>
+                                            <TableHead className="text-right">Pending</TableHead>
                                         </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {report.details.map((item) => (
+                                            <TableRow key={item.memberId}>
+                                                <TableCell className="font-medium whitespace-nowrap">{item.name}</TableCell>
+                                                <TableCell className="whitespace-nowrap">{item.houseName || "-"}</TableCell>
+                                                <TableCell>
+                                                    <Badge
+                                                        variant={
+                                                            item.status === "PAID"
+                                                                ? "default"
+                                                                : item.status === "PARTIAL"
+                                                                    ? "secondary"
+                                                                    : "destructive"
+                                                        }
+                                                    >
+                                                        {item.status}
+                                                    </Badge>
+                                                </TableCell>
+                                                <TableCell className="text-right">₹{item.amountDue}</TableCell>
+                                                <TableCell className="text-right text-green-600">₹{item.amountPaid}</TableCell>
+                                                <TableCell className="text-right text-red-600">
+                                                    {item.pendingAmount > 0 ? `₹${item.pendingAmount}` : "-"}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                        {report.details.length === 0 && (
+                                            <TableRow>
+                                                <TableCell colSpan={6} className="text-center py-4">
+                                                    No active members found for this period.
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </div>
                         </CardContent>
                     </Card>
                 </>

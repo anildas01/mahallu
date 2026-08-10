@@ -113,14 +113,13 @@ export async function getYearlyReport(year: number): Promise<YearlyReportItem[]>
         for (const member of members) {
             const memberCreated = new Date(member.createdAt);
             const creationCutoff = new Date(year, month - 1 + 1, 0); // Last day of current month
-
-            if (memberCreated <= creationCutoff && member.status === 'ACTIVE') {
-                expected += member.monthlyAmount;
-            }
-
             const p = member.payments.find(pm => pm.month === month);
+
             if (p) {
+                expected += p.amountDue;
                 paid += (p.amountPaid || 0);
+            } else if (memberCreated <= creationCutoff && member.status === 'ACTIVE') {
+                expected += member.monthlyAmount;
             }
         }
 

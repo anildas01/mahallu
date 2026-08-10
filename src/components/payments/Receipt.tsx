@@ -7,13 +7,39 @@ interface ReceiptProps {
     memberId: number;
     memberName: string;
     amount: number;
-    month: number;
-    year: number;
+    month?: number;
+    year?: number;
+    months?: { month: number; year: number; amount: number }[];
     date: Date;
     id: string; // Receipt ID or Payment ID
 }
 
 export const Receipt = React.forwardRef<HTMLDivElement, ReceiptProps>((props, ref) => {
+    
+    // Format the period string based on whether we have single or multiple months
+    let periodText = "";
+    if (props.months && props.months.length > 0) {
+        // Sort chronologically
+        const sorted = [...props.months].sort((a, b) => {
+            if (a.year !== b.year) return a.year - b.year;
+            return a.month - b.month;
+        });
+        
+        if (sorted.length === 1) {
+            periodText = format(new Date(sorted[0].year, sorted[0].month - 1), 'MMMM yyyy');
+        } else if (sorted.length > 3) {
+            // Show range if many months
+            const first = sorted[0];
+            const last = sorted[sorted.length - 1];
+            periodText = `${format(new Date(first.year, first.month - 1), 'MMM yyyy')} - ${format(new Date(last.year, last.month - 1), 'MMM yyyy')} (${sorted.length} months)`;
+        } else {
+            // Just list them
+            periodText = sorted.map(m => format(new Date(m.year, m.month - 1), 'MMM yyyy')).join(", ");
+        }
+    } else if (props.month && props.year) {
+        periodText = format(new Date(props.year, props.month - 1), 'MMMM yyyy');
+    }
+
     return (
         <div ref={ref} className="p-8 bg-white text-black w-[400px] mx-auto border border-gray-200">
             <div className="text-center mb-6">
@@ -34,10 +60,12 @@ export const Receipt = React.forwardRef<HTMLDivElement, ReceiptProps>((props, re
                     <span className="text-gray-600">Member:</span>
                     <span className="font-medium">{props.memberName}</span>
                 </div>
-                <div className="flex justify-between border-b pb-2">
-                    <span className="text-gray-600">Period:</span>
-                    <span className="font-medium">{format(new Date(props.year, props.month - 1), 'MMMM yyyy')}</span>
-                </div>
+                {periodText && (
+                    <div className="flex justify-between border-b pb-2">
+                        <span className="text-gray-600">Period:</span>
+                        <span className="font-medium text-right max-w-[200px]">{periodText}</span>
+                    </div>
+                )}
             </div>
 
             <div className="bg-gray-100 p-4 rounded-lg mb-6 text-center">

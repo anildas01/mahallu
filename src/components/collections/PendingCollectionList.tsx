@@ -39,7 +39,7 @@ export function PendingCollectionList({ data }: PendingCollectionListProps) {
 
     function handleFilterChange(key: string, value: string) {
         const params = new URLSearchParams(searchParams);
-        if (value && value !== 'all') {
+        if (value) {
             params.set(key, value);
         } else {
             params.delete(key);
@@ -79,7 +79,7 @@ export function PendingCollectionList({ data }: PendingCollectionListProps) {
                 </div>
                 <div className="flex gap-2">
                     <Select
-                        value={searchParams.get("month") || ""}
+                        value={searchParams.get("month") || String(new Date().getMonth() + 1)}
                         onValueChange={(val) => handleFilterChange("month", val)}
                     >
                         <SelectTrigger className="w-[140px]">
@@ -93,7 +93,7 @@ export function PendingCollectionList({ data }: PendingCollectionListProps) {
                         </SelectContent>
                     </Select>
                     <Select
-                        value={searchParams.get("year") || ""}
+                        value={searchParams.get("year") || String(new Date().getFullYear())}
                         onValueChange={(val) => handleFilterChange("year", val)}
                     >
                         <SelectTrigger className="w-[100px]">
@@ -134,53 +134,50 @@ export function PendingCollectionList({ data }: PendingCollectionListProps) {
                                 ) : (
                                     data.map((member) => (
                                         <TableRow key={member.memberId}>
-                                            <TableCell className="font-medium align-top py-4">{member.name}</TableCell>
-                                            <TableCell className="text-center align-top py-4">{member.houseName}</TableCell>
-                                            <TableCell className="text-center align-top py-4">{member.phone || "-"}</TableCell>
-                                            <TableCell className="text-right font-bold text-red-600 align-top py-4">
+                                            <TableCell className="font-medium align-middle py-4">{member.name}</TableCell>
+                                            <TableCell className="text-left align-middle py-4 max-w-[150px] truncate" title={member.houseName || ""}>
+                                                {member.houseName}
+                                            </TableCell>
+                                            <TableCell className="text-center align-middle py-4">{member.phone || "-"}</TableCell>
+                                            <TableCell className="text-right font-bold text-red-600 align-middle py-4">
                                                 ₹{member.totalPendingAmount}
                                             </TableCell>
-                                            <TableCell className="text-center align-top py-4">
-                                                <div className="flex flex-col gap-3 items-center">
+                                            <TableCell className="align-middle py-4 text-center">
+                                                <div className="flex flex-wrap gap-1 justify-center max-w-[200px] mx-auto">
                                                     {member.pendingMonths.map((item) => {
                                                         const monthName = new Date(item.year, item.month - 1).toLocaleString('default', { month: 'short', year: '2-digit' });
                                                         return (
-                                                            <div key={`${item.month}-${item.year}`} className="flex items-center">
-                                                                <span className="text-sm font-medium">{monthName}</span>
-                                                            </div>
+                                                            <Badge variant="outline" key={`${item.month}-${item.year}`} className="text-xs font-normal whitespace-nowrap">
+                                                                {monthName}
+                                                            </Badge>
                                                         );
                                                     })}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="align-top py-4 text-center">
-                                                <div className="flex flex-col gap-2 items-center">
-                                                    {member.pendingMonths.map((item) => (
-                                                        <div key={`${item.month}-${item.year}`} className="h-7 flex items-center gap-2">
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="h-7 w-7 text-green-600 hover:text-green-700 hover:bg-green-100"
-                                                                title="Send WhatsApp Reminder"
-                                                                onClick={() => {
-                                                                    const monthName = new Date(item.year, item.month - 1).toLocaleString('default', { month: 'long' });
-                                                                    const text = `Assalamu Alaikum ${member.name}, checking in regarding your Mahallu Fund dues of ₹${item.amount} for ${monthName} ${item.year}. Jazakallah Khair.`;
-                                                                    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-                                                                }}
-                                                            >
-                                                                <Share2 className="h-3 w-3" />
-                                                            </Button>
-                                                            <PaymentDialog
-                                                                memberId={member.memberId}
-                                                                memberName={member.name}
-                                                                monthlyAmount={item.amount}
-                                                                currentPaid={0}
-                                                                month={item.month}
-                                                                year={item.year}
-                                                                triggerText="Pay"
-                                                                compact
-                                                            />
-                                                        </div>
-                                                    ))}
+                                            <TableCell className="align-middle py-4 text-center">
+                                                <div className="flex items-center justify-center gap-2">
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-100"
+                                                        title="Send WhatsApp Reminder"
+                                                        onClick={() => {
+                                                            const text = `Assalamu Alaikum ${member.name}, checking in regarding your pending Mahallu Fund dues of ₹${member.totalPendingAmount}. Jazakallah Khair.`;
+                                                            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                                                        }}
+                                                    >
+                                                        <Share2 className="h-4 w-4" />
+                                                    </Button>
+                                                    <PaymentDialog
+                                                        memberId={member.memberId}
+                                                        memberName={member.name}
+                                                        monthlyAmount={member.pendingMonths[0]?.amount || 0}
+                                                        currentPaid={0}
+                                                        month={member.pendingMonths[0]?.month || new Date().getMonth() + 1}
+                                                        year={member.pendingMonths[0]?.year || new Date().getFullYear()}
+                                                        triggerText="Pay"
+                                                        compact
+                                                    />
                                                 </div>
                                             </TableCell>
                                         </TableRow>
@@ -213,42 +210,42 @@ export function PendingCollectionList({ data }: PendingCollectionListProps) {
                             </div>
                             
                             <div className="space-y-3 pt-3 border-t">
-                                <p className="text-sm font-medium">Pending Months:</p>
-                                {member.pendingMonths.map((item) => {
-                                    const monthName = new Date(item.year, item.month - 1).toLocaleString('default', { month: 'short', year: 'numeric' });
-                                    return (
-                                        <div key={`${item.month}-${item.year}`} className="flex items-center justify-between bg-muted/20 p-2 rounded-md border">
-                                            <div className="flex items-center gap-3">
-                                                <span className="text-sm font-medium w-16">{monthName}</span>
-                                                <span className="text-sm text-muted-foreground">₹{item.amount}</span>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-100"
-                                                    onClick={() => {
-                                                        const fullMonth = new Date(item.year, item.month - 1).toLocaleString('default', { month: 'long' });
-                                                        const text = `Assalamu Alaikum ${member.name}, checking in regarding your Mahallu Fund dues of ₹${item.amount} for ${fullMonth} ${item.year}. Jazakallah Khair.`;
-                                                        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-                                                    }}
-                                                >
-                                                    <Share2 className="h-4 w-4" />
-                                                </Button>
-                                                <PaymentDialog
-                                                    memberId={member.memberId}
-                                                    memberName={member.name}
-                                                    monthlyAmount={item.amount}
-                                                    currentPaid={0}
-                                                    month={item.month}
-                                                    year={item.year}
-                                                    triggerText="Pay"
-                                                    compact
-                                                />
-                                            </div>
-                                        </div>
-                                    );
-                                })}
+                                <div className="flex flex-col gap-2">
+                                    <p className="text-sm font-medium">Pending Months:</p>
+                                    <div className="flex flex-wrap gap-1">
+                                        {member.pendingMonths.map((item) => {
+                                            const monthName = new Date(item.year, item.month - 1).toLocaleString('default', { month: 'short', year: '2-digit' });
+                                            return (
+                                                <Badge variant="outline" key={`${item.month}-${item.year}`} className="text-xs font-normal">
+                                                    {monthName}
+                                                </Badge>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                                <div className="flex items-center justify-end gap-2 pt-2 border-t">
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-100"
+                                        onClick={() => {
+                                            const text = `Assalamu Alaikum ${member.name}, checking in regarding your pending Mahallu Fund dues of ₹${member.totalPendingAmount}. Jazakallah Khair.`;
+                                            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                                        }}
+                                    >
+                                        <Share2 className="h-4 w-4" />
+                                    </Button>
+                                    <PaymentDialog
+                                        memberId={member.memberId}
+                                        memberName={member.name}
+                                        monthlyAmount={member.pendingMonths[0]?.amount || 0}
+                                        currentPaid={0}
+                                        month={member.pendingMonths[0]?.month || new Date().getMonth() + 1}
+                                        year={member.pendingMonths[0]?.year || new Date().getFullYear()}
+                                        triggerText="Pay"
+                                        compact
+                                    />
+                                </div>
                             </div>
                         </div>
                     ))

@@ -150,7 +150,8 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                             </TabsList>
 
                             <TabsContent value="pending" className="mt-4">
-                                <div className="rounded-md border bg-card overflow-x-auto">
+                                {/* Desktop Table View */}
+                                <div className="hidden md:block rounded-md border bg-card overflow-x-auto">
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
@@ -172,13 +173,12 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                             ) : (
                                                 pendingMembers.map((member) => (
                                                     <TableRow key={member.memberId}>
-                                                        <TableCell className="font-medium">
-                                                            <div>{member.name}</div>
-                                                            <div className="text-xs text-muted-foreground sm:hidden">
-                                                                {member.houseName}
-                                                            </div>
+                                                        <TableCell className="font-medium whitespace-nowrap">
+                                                            {member.name}
                                                         </TableCell>
-                                                        <TableCell className="text-center hidden sm:table-cell">{member.houseName || "-"}</TableCell>
+                                                        <TableCell className="text-center truncate max-w-[200px]" title={member.houseName || ""}>
+                                                            {member.houseName || "-"}
+                                                        </TableCell>
                                                         <TableCell className="text-right">₹{member.amountDue}</TableCell>
                                                         <TableCell className="text-right text-green-600">₹{member.amountPaid}</TableCell>
                                                         <TableCell className="text-right text-red-600 font-bold">₹{member.pendingAmount}</TableCell>
@@ -214,10 +214,68 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                         </TableBody>
                                     </Table>
                                 </div>
+
+                                {/* Mobile Cards View */}
+                                <div className="grid grid-cols-1 gap-4 md:hidden">
+                                    {pendingMembers.length === 0 ? (
+                                        <div className="text-center p-8 border rounded-md bg-card text-muted-foreground">
+                                            No pending/partially paid members for this month.
+                                        </div>
+                                    ) : (
+                                        pendingMembers.map((member) => (
+                                            <div key={member.memberId} className="flex flex-col p-4 border rounded-md bg-card gap-3">
+                                                <div className="flex justify-between items-start">
+                                                    <div>
+                                                        <h3 className="font-medium text-lg">{member.name}</h3>
+                                                        <p className="text-sm text-muted-foreground truncate">{member.houseName || "-"}</p>
+                                                    </div>
+                                                    <div className="flex gap-1">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-100"
+                                                            onClick={() => {
+                                                                const text = `Assalamu Alaikum ${member.name}, checking in regarding your Mahallu Fund dues of ₹${member.pendingAmount} for ${monthName} ${year}. Jazakallah Khair.`;
+                                                                window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                                                            }}
+                                                        >
+                                                            <Share2 className="h-4 w-4" />
+                                                        </Button>
+                                                        <PaymentDialog
+                                                            memberId={member.memberId}
+                                                            memberName={member.name}
+                                                            monthlyAmount={member.amountDue}
+                                                            currentPaid={member.amountPaid}
+                                                            month={month}
+                                                            year={year}
+                                                            triggerText="Pay"
+                                                            compact
+                                                        />
+                                                    </div>
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-2 text-sm pt-2 border-t mt-1 text-center">
+                                                    <div>
+                                                        <div className="text-muted-foreground text-xs mb-1">Due</div>
+                                                        <div>₹{member.amountDue}</div>
+                                                    </div>
+                                                    <div>
+                                                        <div className="text-muted-foreground text-xs mb-1">Paid</div>
+                                                        <div className="text-green-600">₹{member.amountPaid}</div>
+                                                    </div>
+                                                    <div>
+                                                        <div className="text-muted-foreground text-xs mb-1">Balance</div>
+                                                        <div className="text-red-600 font-bold">₹{member.pendingAmount}</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
                             </TabsContent>
 
                             <TabsContent value="all" className="mt-4">
-                                <div className="rounded-md border bg-card overflow-x-auto">
+                                {/* Desktop Table View */}
+                                <div className="hidden md:block rounded-md border bg-card overflow-x-auto">
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
@@ -230,19 +288,18 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                         <TableBody>
                                             {data.details.map((member) => (
                                                 <TableRow key={member.memberId}>
-                                                    <TableCell className="font-medium">
-                                                        <div>{member.name}</div>
-                                                        <div className="text-xs text-muted-foreground sm:hidden">
-                                                            {member.houseName}
-                                                        </div>
+                                                    <TableCell className="font-medium whitespace-nowrap">
+                                                        {member.name}
                                                     </TableCell>
-                                                    <TableCell className="text-center hidden sm:table-cell">{member.houseName || "-"}</TableCell>
+                                                    <TableCell className="text-center truncate max-w-[250px]" title={member.houseName || ""}>
+                                                        {member.houseName || "-"}
+                                                    </TableCell>
                                                     <TableCell className="text-center">
                                                         <Badge variant={member.status === "PAID" ? "default" : member.status === "PARTIAL" ? "secondary" : "destructive"}>
                                                             {member.status}
                                                         </Badge>
                                                     </TableCell>
-                                                    <TableCell className="text-right">
+                                                    <TableCell className="text-right whitespace-nowrap">
                                                         <span className="text-green-600 font-medium">₹{member.amountPaid}</span>
                                                         <span className="text-muted-foreground"> / ₹{member.amountDue}</span>
                                                     </TableCell>
@@ -250,6 +307,36 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                             ))}
                                         </TableBody>
                                     </Table>
+                                </div>
+
+                                {/* Mobile Cards View */}
+                                <div className="grid grid-cols-1 gap-4 md:hidden">
+                                    {data.details.length === 0 ? (
+                                        <div className="text-center p-8 border rounded-md bg-card text-muted-foreground">
+                                            No members found.
+                                        </div>
+                                    ) : (
+                                        data.details.map((member) => (
+                                            <div key={member.memberId} className="flex flex-col p-4 border rounded-md bg-card gap-3">
+                                                <div className="flex justify-between items-start">
+                                                    <div>
+                                                        <h3 className="font-medium text-lg">{member.name}</h3>
+                                                        <p className="text-sm text-muted-foreground truncate">{member.houseName || "-"}</p>
+                                                    </div>
+                                                    <Badge variant={member.status === "PAID" ? "default" : member.status === "PARTIAL" ? "secondary" : "destructive"}>
+                                                        {member.status}
+                                                    </Badge>
+                                                </div>
+                                                <div className="flex justify-between items-center text-sm pt-2 border-t mt-1">
+                                                    <span className="text-muted-foreground">Paid / Due</span>
+                                                    <div>
+                                                        <span className="font-semibold text-green-600">₹{member.amountPaid}</span>
+                                                        <span className="text-muted-foreground"> / ₹{member.amountDue}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
                                 </div>
                             </TabsContent>
                         </Tabs>

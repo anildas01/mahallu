@@ -1,10 +1,10 @@
 "use client";
 
 import { useTransition, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { addHistoricalPayment } from "@/actions/payment.actions";
+import { addBulkHistoricalPayments } from "@/actions/payment.actions";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -22,22 +22,39 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from "@/components/ui/command";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus, Loader2, Check, ChevronsUpDown } from "lucide-react";
 import { toast } from "sonner";
 import { Member } from "@prisma/client";
+import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+const itemSchema = z.object({
+    month: z.number(),
+    year: z.number(),
+    isPaid: z.boolean(),
+    amount: z.string(),
+    paidAt: z.string()
+});
 
 const formSchema = z.object({
     memberId: z.string().min(1, { message: "Please select a member." }),
-    month: z.string().min(1, { message: "Please select a month." }),
-    year: z.string().min(4, { message: "Year is required." }),
-    amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
-        message: "Amount must be a positive number.",
-    }),
-    paidAt: z.string().min(1, { message: "Please provide a date." }),
-    remarks: z.string().optional(),
+    items: z.array(itemSchema)
 });
 
 const MONTHS = [
@@ -57,91 +74,206 @@ const MONTHS = [
 
 export function AddPastCollectionDialog({ members }: { members: Member[] }) {
     const [open, setOpen] = useState(false);
+    const [comboboxOpen, setComboboxOpen] = useState(false);
     const [isPending, startTransition] = useTransition();
 
-    const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<z.infer<typeof formSchema>>({
+    // Setup state for "Start Month/Year" selection
+    const [startMonth, setStartMonth] = useState("");
+    const [startYear, setStartYear] = useState(new Date().getFullYear().toString());
+    const [listGenerated, setListGenerated] = useState(false);
+
+    const { register, handleSubmit, reset, setValue, watch, control, formState: { errors } } = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             memberId: "",
-            month: "",
-            year: new Date().getFullYear().toString(),
-            amount: "",
-            paidAt: new Date().toISOString().split('T')[0],
-            remarks: "",
+            items: []
         },
     });
 
-    const memberId = watch("memberId");
-    const month = watch("month");
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: "items"
+    });
 
-    // Automatically set amount based on selected member
+    const memberId = watch("memberId");
+
     const handleMemberChange = (val: string) => {
         setValue("memberId", val);
-        const member = members.find(m => m.id.toString() === val);
-        if (member) {
-            setValue("amount", member.monthlyAmount.toString());
+        // Reset list when member changes so they don't apply wrong amounts
+        setListGenerated(false);
+        remove();
+    };
+
+    const handleGenerateList = () => {
+        if (!memberId) {
+            toast.error("Please select a member first");
+            return;
         }
+        if (!startMonth || !startYear) {
+            toast.error("Please select a starting month and year");
+            return;
+        }
+
+        const member = members.find(m => m.id.toString() === memberId);
+        if (!member) return;
+
+        remove(); // Clear existing
+
+        const sYear = parseInt(startYear);
+        const sMonth = parseInt(startMonth);
+        
+        const currentDate = new Date();
+        const currentYear = currentDate.getFullYear();
+        const currentMonth = currentDate.getMonth() + 1;
+
+        if (sYear > currentYear || (sYear === currentYear && sMonth > currentMonth)) {
+            toast.error("Start date cannot be in the future");
+            return;
+        }
+
+        // Generate months from start up to current
+        let iterY = sYear;
+        let iterM = sMonth;
+        const todayStr = currentDate.toISOString().split('T')[0];
+        
+        const newItems = [];
+        while (iterY < currentYear || (iterY === currentYear && iterM <= currentMonth)) {
+            newItems.push({
+                month: iterM,
+                year: iterY,
+                isPaid: true,
+                amount: member.monthlyAmount.toString(),
+                paidAt: todayStr
+            });
+            iterM++;
+            if (iterM > 12) {
+                iterM = 1;
+                iterY++;
+            }
+        }
+        
+        append(newItems);
+        setListGenerated(true);
     };
 
     const onSubmit = (values: z.infer<typeof formSchema>) => {
+        if (values.items.length === 0) {
+            toast.error("Please generate and fill the list first");
+            return;
+        }
+
         startTransition(async () => {
-            const result = await addHistoricalPayment(
-                Number(values.memberId),
-                Number(values.amount),
-                Number(values.month),
-                Number(values.year),
-                new Date(values.paidAt),
-                values.remarks
-            );
+            const payload = values.items.map(item => ({
+                month: item.month,
+                year: item.year,
+                amount: Number(item.amount || 0),
+                isPaid: item.isPaid,
+                paidAt: item.isPaid ? new Date(item.paidAt) : null
+            }));
+
+            const result = await addBulkHistoricalPayments(Number(values.memberId), payload);
 
             if (result.success) {
                 setOpen(false);
                 reset();
-                toast.success("Historical payment added successfully");
+                setListGenerated(false);
+                setStartMonth("");
+                toast.success("Historical payments added successfully");
             } else {
-                toast.error(result.error || "Failed to add payment");
+                toast.error(result.error || "Failed to add payments");
             }
         });
     };
 
+    const handleOpenChange = (newOpen: boolean) => {
+        setOpen(newOpen);
+        if (!newOpen) {
+            // Wait for animation to finish before resetting
+            setTimeout(() => {
+                reset();
+                setListGenerated(false);
+                setStartMonth("");
+                setStartYear(new Date().getFullYear().toString());
+            }, 300);
+        }
+    };
+
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
                 <Button className="gap-2">
                     <Plus className="h-4 w-4" /> Add Past Collection
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="sm:max-w-[700px] max-h-[90vh] flex flex-col">
                 <DialogHeader>
-                    <DialogTitle>Record Past Collection</DialogTitle>
+                    <DialogTitle>Record Past Collection (Bulk)</DialogTitle>
                     <DialogDescription>
-                        Manually enter a payment that was collected in the past.
+                        Generate a timeline to record multiple past collections at once. Mark as Paid or Pending.
                     </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="member">Member</Label>
-                        <Select onValueChange={handleMemberChange} value={memberId}>
-                            <SelectTrigger className="w-full max-w-[375px] [&>span]:truncate">
-                                <SelectValue placeholder="Select member" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {members.map(m => (
-                                    <SelectItem key={m.id} value={m.id.toString()}>
-                                        <div className="truncate max-w-[300px]">
-                                            {m.name} {m.houseName ? `(${m.houseName})` : ''}
-                                        </div>
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        {errors.memberId && <p className="text-sm text-red-500">{errors.memberId.message}</p>}
-                    </div>
+                <div className="flex flex-col gap-4 py-4 overflow-hidden">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-end w-full">
+                        <div className="space-y-2 flex-1 min-w-0">
+                            <Label htmlFor="member">Member</Label>
+                            <Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        role="combobox"
+                                        aria-expanded={comboboxOpen}
+                                        className="w-full justify-between font-normal overflow-hidden"
+                                    >
+                                        <span className="truncate">
+                                            {memberId
+                                                ? (() => {
+                                                      const m = members.find((member) => member.id.toString() === memberId);
+                                                      return m ? `${m.name} ${m.houseName ? `(${m.houseName})` : ''}` : "Select member";
+                                                  })()
+                                                : "Select member"}
+                                        </span>
+                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[300px] sm:w-[400px] p-0" align="start">
+                                    <Command>
+                                        <CommandInput placeholder="Search by name or phone..." />
+                                        <CommandList>
+                                            <CommandEmpty>No member found.</CommandEmpty>
+                                            <CommandGroup>
+                                                {members.map((m) => (
+                                                    <CommandItem
+                                                        key={m.id}
+                                                        value={`${m.id}|${m.name}|${m.phone || ''}|${m.houseName || ''}`}
+                                                        onSelect={(currentValue) => {
+                                                            const id = currentValue.split('|')[0];
+                                                            handleMemberChange(id);
+                                                            setComboboxOpen(false);
+                                                        }}
+                                                    >
+                                                        <Check
+                                                            className={cn(
+                                                                "mr-2 h-4 w-4 shrink-0",
+                                                                memberId === m.id.toString() ? "opacity-100" : "opacity-0"
+                                                            )}
+                                                        />
+                                                        <div className="flex flex-col truncate">
+                                                            <span className="truncate">{m.name} {m.houseName ? `(${m.houseName})` : ''}</span>
+                                                            {m.phone && <span className="text-xs text-muted-foreground">{m.phone}</span>}
+                                                        </div>
+                                                    </CommandItem>
+                                                ))}
+                                            </CommandGroup>
+                                        </CommandList>
+                                    </Command>
+                                </PopoverContent>
+                            </Popover>
+                            {errors.memberId && <p className="text-sm text-red-500">{errors.memberId.message}</p>}
+                        </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="month">Month</Label>
-                            <Select onValueChange={(val) => setValue("month", val)} value={month}>
+                        <div className="space-y-2 w-full sm:w-[140px] shrink-0">
+                            <Label>Start Month</Label>
+                            <Select onValueChange={setStartMonth} value={startMonth}>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Month" />
                                 </SelectTrigger>
@@ -151,40 +283,87 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
                                     ))}
                                 </SelectContent>
                             </Select>
-                            {errors.month && <p className="text-sm text-red-500">{errors.month.message}</p>}
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="year">Year</Label>
-                            <Input id="year" type="number" placeholder="2023" {...register("year")} />
-                            {errors.year && <p className="text-sm text-red-500">{errors.year.message}</p>}
+                        <div className="space-y-2 w-full sm:w-[100px] shrink-0">
+                            <Label>Start Year</Label>
+                            <Input 
+                                type="number" 
+                                value={startYear} 
+                                onChange={(e) => setStartYear(e.target.value)} 
+                            />
                         </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="amount">Amount (₹)</Label>
-                            <Input id="amount" type="number" placeholder="500" {...register("amount")} />
-                            {errors.amount && <p className="text-sm text-red-500">{errors.amount.message}</p>}
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="paidAt">Date Paid</Label>
-                            <Input id="paidAt" type="date" {...register("paidAt")} />
-                            {errors.paidAt && <p className="text-sm text-red-500">{errors.paidAt.message}</p>}
-                        </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="remarks">Remarks (Optional)</Label>
-                        <Textarea id="remarks" placeholder="Additional details..." {...register("remarks")} />
-                    </div>
-
-                    <DialogFooter>
-                        <Button type="submit" disabled={isPending}>
-                            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Save Collection
+                        <Button type="button" variant="secondary" onClick={handleGenerateList} className="w-full sm:w-auto shrink-0">
+                            Generate
                         </Button>
-                    </DialogFooter>
-                </form>
+                    </div>
+
+                    {listGenerated && fields.length > 0 && (
+                        <form id="bulk-history-form" onSubmit={handleSubmit(onSubmit)} className="flex-1 min-h-0 overflow-hidden flex flex-col">
+                            <div className="border rounded-md bg-muted/20 flex-1 min-h-0 overflow-hidden flex flex-col">
+                                <div className="grid grid-cols-12 gap-2 p-3 font-medium text-sm border-b bg-muted/50 shrink-0">
+                                    <div className="col-span-3">Month</div>
+                                    <div className="col-span-2 text-center">Paid?</div>
+                                    <div className="col-span-3">Amount (₹)</div>
+                                    <div className="col-span-4">Date</div>
+                                </div>
+                                <ScrollArea className="flex-1 overflow-auto p-3">
+                                    <div className="space-y-3">
+                                        {fields.map((field, index) => {
+                                            const monthLabel = MONTHS.find(m => m.value === String(field.month))?.label;
+                                            const isPaid = watch(`items.${index}.isPaid`);
+                                            
+                                            return (
+                                                <div key={field.id} className="grid grid-cols-12 gap-2 items-center">
+                                                    <div className="col-span-3 font-medium text-sm">
+                                                        {monthLabel?.slice(0, 3)} {field.year}
+                                                    </div>
+                                                    <div className="col-span-2 flex justify-center">
+                                                        <Controller
+                                                            name={`items.${index}.isPaid`}
+                                                            control={control}
+                                                            render={({ field: switchField }) => (
+                                                                <Switch
+                                                                    checked={switchField.value}
+                                                                    onCheckedChange={switchField.onChange}
+                                                                />
+                                                            )}
+                                                        />
+                                                    </div>
+                                                    <div className="col-span-3">
+                                                        <Input 
+                                                            type="number" 
+                                                            {...register(`items.${index}.amount`)} 
+                                                            disabled={!isPaid}
+                                                            className="h-8"
+                                                        />
+                                                    </div>
+                                                    <div className="col-span-4">
+                                                        <Input 
+                                                            type="date" 
+                                                            {...register(`items.${index}.paidAt`)} 
+                                                            disabled={!isPaid}
+                                                            className="h-8"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </ScrollArea>
+                            </div>
+                        </form>
+                    )}
+                </div>
+                <DialogFooter>
+                    <Button 
+                        type="submit" 
+                        form="bulk-history-form" 
+                        disabled={isPending || !listGenerated || fields.length === 0}
+                    >
+                        {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Save All Collections
+                    </Button>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     );

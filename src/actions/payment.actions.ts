@@ -108,6 +108,13 @@ export async function getPendingCollections(query?: string, filterMonth?: number
     let iterMonth = joinedDate.getMonth() + 1;
     let iterYear = joinedDate.getFullYear();
 
+    for (const p of member.payments) {
+      if (p.year < iterYear || (p.year === iterYear && p.month < iterMonth)) {
+        iterYear = p.year;
+        iterMonth = p.month;
+      }
+    }
+
     const pendingMonths: { month: number; year: number; amount: number }[] = [];
     let totalPendingAmount = 0;
 
@@ -187,6 +194,13 @@ export async function getMemberHistory(memberId: number): Promise<MemberHistory>
   let iterMonth = joinedDate.getMonth() + 1;
   let iterYear = joinedDate.getFullYear();
 
+  for (const p of member.payments) {
+    if (p.year < iterYear || (p.year === iterYear && p.month < iterMonth)) {
+      iterYear = p.year;
+      iterMonth = p.month;
+    }
+  }
+
   // Iterate up to current month
   while (iterYear < currentYear || (iterYear === currentYear && iterMonth <= currentMonth)) {
     const payment = member.payments.find(p => p.month === iterMonth && p.year === iterYear);
@@ -232,6 +246,128 @@ export async function getMemberHistory(memberId: number): Promise<MemberHistory>
   };
 }
 
+export interface PendingMonthDetails {
+  month: number;
+  year: number;
+  amountDue: number;
+  amountPaid: number;
+  balance: number;
+  isFuture: boolean;
+}
+
+export async function getMemberPendingAndFutureMonths(memberId: number): Promise<PendingMonthDetails[]> {
+  const member = await prisma.member.findUnique({
+    where: { id: memberId },
+    include: { payments: true }
+  });
+
+  if (!member) throw new Error("Member not found");
+
+  const currentDate = new Date();
+  const currentMonth = currentDate.getMonth() + 1;
+  const currentYear = currentDate.getFullYear();
+
+  const joinedDate = new Date(member.createdAt);
+  let iterMonth = joinedDate.getMonth() + 1;
+  let iterYear = joinedDate.getFullYear();
+
+  for (const p of member.payments) {
+    if (p.year < iterYear || (p.year === iterYear && p.month < iterMonth)) {
+      iterYear = p.year;
+      iterMonth = p.month;
+    }
+  }
+
+  const pendingAndFuture: PendingMonthDetails[] = [];
+
+  // Iterate up to 12 months into the future
+  const futureLimitDate = new Date(currentDate);
+  futureLimitDate.setMonth(futureLimitDate.getMonth() + 12);
+  const maxYear = futureLimitDate.getFullYear();
+  const maxMonth = futureLimitDate.getMonth() + 1;
+
+  while (iterYear < maxYear || (iterYear === maxYear && iterMonth <= maxMonth)) {
+    const isFuture = iterYear > currentYear || (iterYear === currentYear && iterMonth > currentMonth);
+    
+    const payment = member.payments.find(p => p.month === iterMonth && p.year === iterYear);
+    const due = member.monthlyAmount;
+    const paid = payment?.amountPaid || 0;
+
+    if (paid < due) {
+      pendingAndFuture.push({
+        month: iterMonth,
+        year: iterYear,
+        amountDue: due,
+        amountPaid: paid,
+        balance: due - paid,
+        isFuture
+      });
+    }
+
+    iterMonth++;
+    if (iterMonth > 12) {
+      iterMonth = 1;
+      iterYear++;
+    }
+  }
+
+  return pendingAndFuture;
+}
+
+export async function recordMultiplePayments(
+  memberId: number,
+  payments: { month: number; year: number; amount: number }[],
+  remarks?: string
+) {
+  const member = await prisma.member.findUnique({ where: { id: memberId } });
+  if (!member) throw new Error("Member not found");
+
+  const amountDue = member.monthlyAmount;
+
+  await prisma.$transaction(async (tx) => {
+    for (const p of payments) {
+      if (p.amount <= 0) continue;
+
+      const existingPayment = await tx.payment.findFirst({
+        where: { memberId, month: p.month, year: p.year }
+      });
+
+      if (existingPayment) {
+        const newPaid = (existingPayment.amountPaid || 0) + p.amount;
+        const status = newPaid >= amountDue ? PaymentStatus.PAID : PaymentStatus.PARTIAL;
+
+        await tx.payment.update({
+          where: { id: existingPayment.id },
+          data: {
+            amountPaid: newPaid,
+            status,
+            paidAt: new Date(),
+            remarks: remarks || existingPayment.remarks
+          }
+        });
+      } else {
+        const status = p.amount >= amountDue ? PaymentStatus.PAID : PaymentStatus.PARTIAL;
+
+        await tx.payment.create({
+          data: {
+            memberId,
+            month: p.month,
+            year: p.year,
+            amountDue,
+            amountPaid: p.amount,
+            status,
+            paidAt: new Date(),
+            remarks
+          }
+        });
+      }
+    }
+  });
+
+  revalidatePath("/collections");
+  revalidatePath("/history");
+  revalidatePath("/");
+}
 
 export async function recordPayment(
   memberId: number,
@@ -290,8 +426,9 @@ export async function addHistoricalPayment(
   amount: number,
   month: number,
   year: number,
-  paidAt: Date,
-  remarks?: string
+  paidAt: Date | null,
+  remarks?: string,
+  isPaid: boolean = true
 ) {
   try {
     const member = await prisma.member.findUnique({ where: { id: memberId } });
@@ -299,8 +436,14 @@ export async function addHistoricalPayment(
 
     const amountDue = member.monthlyAmount;
     let status: PaymentStatus = PaymentStatus.PAID;
+    let finalAmountPaid = amount;
+    let finalPaidAt = paidAt;
 
-    if (amount < amountDue) {
+    if (!isPaid) {
+      status = PaymentStatus.PENDING;
+      finalAmountPaid = 0;
+      finalPaidAt = null;
+    } else if (amount < amountDue) {
       status = PaymentStatus.PARTIAL;
     }
 
@@ -318,9 +461,9 @@ export async function addHistoricalPayment(
         month,
         year,
         amountDue,
-        amountPaid: amount,
+        amountPaid: finalAmountPaid,
         status,
-        paidAt,
+        paidAt: finalPaidAt,
         remarks
       }
     });
@@ -331,7 +474,77 @@ export async function addHistoricalPayment(
     return { success: true };
   } catch (error) {
     console.error("Error adding historical payment:", error);
-    return { success: false, error: "Failed to add payment" };
+    return { success: false, error: "Failed to add historical payment" };
+  }
+}
+
+export async function addBulkHistoricalPayments(
+  memberId: number,
+  payments: {
+    month: number;
+    year: number;
+    amount: number;
+    isPaid: boolean;
+    paidAt: Date | null;
+  }[]
+) {
+  try {
+    const member = await prisma.member.findUnique({ where: { id: memberId } });
+    if (!member) return { success: false, error: "Member not found" };
+
+    const amountDue = member.monthlyAmount;
+
+    await prisma.$transaction(async (tx) => {
+      for (const p of payments) {
+        let status: PaymentStatus = PaymentStatus.PAID;
+        let finalAmountPaid = p.amount;
+        let finalPaidAt = p.paidAt;
+
+        if (!p.isPaid) {
+          status = PaymentStatus.PENDING;
+          finalAmountPaid = 0;
+          finalPaidAt = null;
+        } else if (p.amount < amountDue) {
+          status = PaymentStatus.PARTIAL;
+        }
+
+        const existingPayment = await tx.payment.findFirst({
+          where: { memberId, month: p.month, year: p.year }
+        });
+
+        if (existingPayment) {
+          // If it exists, update it rather than fail, since this is a bulk operation
+          await tx.payment.update({
+            where: { id: existingPayment.id },
+            data: {
+              amountPaid: finalAmountPaid,
+              status,
+              paidAt: finalPaidAt
+            }
+          });
+        } else {
+          await tx.payment.create({
+            data: {
+              memberId,
+              month: p.month,
+              year: p.year,
+              amountDue,
+              amountPaid: finalAmountPaid,
+              status,
+              paidAt: finalPaidAt
+            }
+          });
+        }
+      }
+    });
+
+    revalidatePath("/history");
+    revalidatePath("/collections");
+    revalidatePath("/");
+    return { success: true };
+  } catch (error) {
+    console.error("Error adding bulk historical payments:", error);
+    return { success: false, error: "Failed to save historical data" };
   }
 }
 
@@ -391,9 +604,6 @@ export async function deletePayment(paymentId: number) {
 
 export async function getHistoricalPayments(limit = 100) {
   return await prisma.payment.findMany({
-    where: {
-      status: { not: "PENDING" }
-    },
     include: {
       member: {
         select: { name: true, houseName: true }

@@ -8,8 +8,25 @@ export default async function CollectionsPage({
 }) {
   const params = await searchParams;
   const query = params.query;
-  const month = params.month ? parseInt(params.month) : undefined;
-  const year = params.year ? parseInt(params.year) : undefined;
+  const currentDate = new Date();
+  
+  let month: number | undefined;
+  if (params.month === 'all') {
+      month = undefined;
+  } else if (params.month) {
+      month = parseInt(params.month);
+  } else {
+      month = currentDate.getMonth() + 1;
+  }
+
+  let year: number | undefined;
+  if (params.year === 'all') {
+      year = undefined;
+  } else if (params.year) {
+      year = parseInt(params.year);
+  } else {
+      year = currentDate.getFullYear();
+  }
 
   const data = await getPendingCollections(query, month, year);
 
