@@ -367,9 +367,7 @@ export async function recordMultiplePayments(
     }
   });
 
-  revalidatePath("/collections");
-  revalidatePath("/history");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export async function recordPayment(
@@ -419,8 +417,7 @@ export async function recordPayment(
     });
   }
 
-  revalidatePath("/collections");
-  revalidatePath("/"); // Update dashboard stats too
+  revalidatePath("/", "layout");
 }
 
 // History specific actions
@@ -473,9 +470,7 @@ export async function addHistoricalPayment(
       }
     });
 
-    revalidatePath("/history");
-    revalidatePath("/collections");
-    revalidatePath("/");
+    revalidatePath("/", "layout");
     return { success: true };
   } catch (error) {
     console.error("Error adding historical payment:", error);
@@ -546,9 +541,7 @@ export async function addBulkHistoricalPayments(
       }
     });
 
-    revalidatePath("/history");
-    revalidatePath("/collections");
-    revalidatePath("/");
+    revalidatePath("/", "layout");
     return { success: true };
   } catch (error) {
     console.error("Error adding bulk historical payments:", error);
@@ -589,9 +582,7 @@ export async function updatePayment(
       }
     });
 
-    revalidatePath("/history");
-    revalidatePath("/collections");
-    revalidatePath("/");
+    revalidatePath("/", "layout");
     return { success: true };
   } catch (error) {
     console.error("Error updating payment:", error);
@@ -602,9 +593,7 @@ export async function updatePayment(
 export async function deletePayment(paymentId: number) {
   try {
     await prisma.payment.delete({ where: { id: paymentId } });
-    revalidatePath("/history");
-    revalidatePath("/collections");
-    revalidatePath("/");
+    revalidatePath("/", "layout");
     return { success: true };
   } catch (error) {
     console.error("Delete payment error:", error);

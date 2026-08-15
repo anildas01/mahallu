@@ -22,8 +22,7 @@ export async function addExpense(data: ExpenseData) {
                 date: data.date,
             }
         });
-        revalidatePath('/expenses');
-        revalidatePath('/'); // Revalidate dashboard too for balance update
+        revalidatePath("/", "layout");
         return { success: true };
     } catch (error) {
         console.error("Error adding expense:", error);
@@ -43,9 +42,7 @@ export async function getExpenses(month?: number, year?: number) {
 export async function deleteExpense(id: number) {
     try {
         await prisma.expense.delete({ where: { id } });
-        revalidatePath('/expenses');
-        revalidatePath('/history');
-        revalidatePath('/');
+        revalidatePath("/", "layout");
         return { success: true };
     } catch (error) {
         console.error("Error deleting expense:", error);
@@ -65,9 +62,7 @@ export async function updateExpense(id: number, data: ExpenseData) {
                 date: data.date,
             }
         });
-        revalidatePath('/expenses');
-        revalidatePath('/history');
-        revalidatePath('/');
+        revalidatePath("/", "layout");
         return { success: true };
     } catch (error) {
         console.error("Error updating expense:", error);

@@ -26,7 +26,7 @@ export async function addMember(formData: FormData) {
     },
   });
 
-  revalidatePath("/members");
+  revalidatePath("/", "layout");
   redirect("/members");
 }
 
@@ -52,7 +52,7 @@ export async function updateMember(id: number, formData: FormData) {
     },
   });
 
-  revalidatePath("/members");
+  revalidatePath("/", "layout");
 }
 
 export async function deleteMember(id: number) {
@@ -60,8 +60,7 @@ export async function deleteMember(id: number) {
     await prisma.member.delete({
       where: { id }
     });
-    revalidatePath("/members");
-    revalidatePath("/"); // Update dashboard too
+    revalidatePath("/", "layout");
     return { success: true };
   } catch (error) {
     console.error("Delete member error:", error);
