@@ -23,11 +23,10 @@ interface MemberDetailSheetProps {
 export function MemberDetailSheet({ open, onOpenChange, member }: MemberDetailSheetProps) {
     const [data, setData] = useState<MemberHistory | null>(null);
     const [isPending, startTransition] = useTransition();
-    
+
     // Default to current year, but user can change it
     const currentYear = String(new Date().getFullYear());
     const [selectedYear, setSelectedYear] = useState<string>("ALL");
-    const [selectedStatus, setSelectedStatus] = useState<string>("ALL");
 
     useEffect(() => {
         if (open && member) {
@@ -40,19 +39,14 @@ export function MemberDetailSheet({ open, onOpenChange, member }: MemberDetailSh
 
     if (!member) return null;
 
-    // Filter history based on year and status
+    // Filter history based on year
     const filteredHistory = data?.history.filter(h => {
-        const matchYear = selectedYear === "ALL" || String(h.year) === selectedYear;
-        
-        let matchStatus = true;
-        if (selectedStatus === "PAID") matchStatus = h.status === "PAID";
-        if (selectedStatus === "UNPAID") matchStatus = h.status === "PENDING" || h.status === "PARTIAL";
-        
-        return matchYear && matchStatus;
+        if (selectedYear === "ALL") return true;
+        return String(h.year) === selectedYear;
     }) || [];
 
     // Extract unique years from history for the filter dropdown
-    const availableYears = data 
+    const availableYears = data
         ? Array.from(new Set(data.history.map(h => String(h.year)))).sort().reverse()
         : [currentYear];
 
@@ -125,16 +119,6 @@ export function MemberDetailSheet({ open, onOpenChange, member }: MemberDetailSh
                                     {availableYears.map(y => (
                                         <SelectItem key={y} value={y}>{y}</SelectItem>
                                     ))}
-                                </SelectContent>
-                            </Select>
-                            <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                                <SelectTrigger className="w-[110px] h-9">
-                                    <SelectValue placeholder="Status" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="ALL">All Status</SelectItem>
-                                    <SelectItem value="PAID">Paid</SelectItem>
-                                    <SelectItem value="UNPAID">Unpaid</SelectItem>
                                 </SelectContent>
                             </Select>
                             <Button variant="outline" size="sm" onClick={handleExportExcel} disabled={!data}>
@@ -216,7 +200,7 @@ export function MemberDetailSheet({ open, onOpenChange, member }: MemberDetailSh
                                                             <span className="text-xs text-muted-foreground font-mono">
                                                                 Bk {Math.ceil(h.receiptNo / 50)}/Pg {h.receiptNo}
                                                             </span>
-                                                            <ReceiptDialog 
+                                                            <ReceiptDialog
                                                                 payment={{
                                                                     id: h.paymentId,
                                                                     memberId: member.id,
@@ -226,7 +210,7 @@ export function MemberDetailSheet({ open, onOpenChange, member }: MemberDetailSh
                                                                     year: h.year,
                                                                     paidAt: h.paidAt,
                                                                     receiptNo: h.receiptNo
-                                                                }} 
+                                                                }}
                                                             />
                                                         </div>
                                                     ) : "-"}
@@ -271,7 +255,7 @@ export function MemberDetailSheet({ open, onOpenChange, member }: MemberDetailSh
                                                 {h.status}
                                             </Badge>
                                         </div>
-                                        
+
                                         <div className="grid grid-cols-3 gap-2 text-sm pt-2 border-t mt-1 text-center">
                                             <div>
                                                 <div className="text-muted-foreground text-xs mb-1">Due</div>
@@ -288,7 +272,7 @@ export function MemberDetailSheet({ open, onOpenChange, member }: MemberDetailSh
                                                 </div>
                                             </div>
                                         </div>
-                                        
+
                                         <div className="flex justify-between items-center pt-3 border-t mt-1">
                                             <div>
                                                 {h.receiptNo && (
@@ -296,7 +280,7 @@ export function MemberDetailSheet({ open, onOpenChange, member }: MemberDetailSh
                                                         <span className="text-xs text-muted-foreground font-mono">
                                                             Bk {Math.ceil(h.receiptNo / 50)}/Pg {h.receiptNo}
                                                         </span>
-                                                        <ReceiptDialog 
+                                                        <ReceiptDialog
                                                             payment={{
                                                                 id: h.paymentId,
                                                                 memberId: member.id,
@@ -306,7 +290,7 @@ export function MemberDetailSheet({ open, onOpenChange, member }: MemberDetailSh
                                                                 year: h.year,
                                                                 paidAt: h.paidAt,
                                                                 receiptNo: h.receiptNo
-                                                            }} 
+                                                            }}
                                                         />
                                                     </div>
                                                 )}

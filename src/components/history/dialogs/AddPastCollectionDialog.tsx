@@ -123,7 +123,7 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
 
         const sYear = parseInt(startYear);
         const sMonth = parseInt(startMonth);
-        
+
         const currentDate = new Date();
         const currentYear = currentDate.getFullYear();
         const currentMonth = currentDate.getMonth() + 1;
@@ -137,7 +137,7 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
         let iterY = sYear;
         let iterM = sMonth;
         const todayStr = currentDate.toISOString().split('T')[0];
-        
+
         const newItems = [];
         while (iterY < currentYear || (iterY === currentYear && iterM <= currentMonth)) {
             newItems.push({
@@ -153,7 +153,7 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
                 iterY++;
             }
         }
-        
+
         append(newItems);
         setListGenerated(true);
     };
@@ -212,11 +212,12 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
                 <DialogHeader>
                     <DialogTitle>Record Past Collection (Bulk)</DialogTitle>
                     <DialogDescription>
-                        Generate a timeline to record multiple past collections at once. Mark as Paid or Pending.
+                    
                     </DialogDescription>
                 </DialogHeader>
-                <div className="flex flex-col gap-4 py-4 overflow-hidden">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-end w-full">
+                <div className="flex-1 min-h-0 overflow-y-auto pr-2">
+                    <div className="flex flex-col gap-4 py-2">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-end w-full shrink-0">
                         <div className="space-y-2 flex-1 min-w-0">
                             <Label htmlFor="member">Member</Label>
                             <Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
@@ -230,9 +231,9 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
                                         <span className="truncate">
                                             {memberId
                                                 ? (() => {
-                                                      const m = members.find((member) => member.id.toString() === memberId);
-                                                      return m ? `${m.name} ${m.houseName ? `(${m.houseName})` : ''}` : "Select member";
-                                                  })()
+                                                    const m = members.find((member) => member.id.toString() === memberId);
+                                                    return m ? `${m.name} ${m.houseName ? `(${m.houseName})` : ''}` : "Select member";
+                                                })()
                                                 : "Select member"}
                                         </span>
                                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -289,10 +290,10 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
                         </div>
                         <div className="space-y-2 w-full sm:w-[100px] shrink-0">
                             <Label>Start Year</Label>
-                            <Input 
-                                type="number" 
-                                value={startYear} 
-                                onChange={(e) => setStartYear(e.target.value)} 
+                            <Input
+                                type="number"
+                                value={startYear}
+                                onChange={(e) => setStartYear(e.target.value)}
                             />
                         </div>
                         <Button type="button" variant="secondary" onClick={handleGenerateList} className="w-full sm:w-auto shrink-0">
@@ -301,26 +302,42 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
                     </div>
 
                     {listGenerated && fields.length > 0 && (
-                        <form id="bulk-history-form" onSubmit={handleSubmit(onSubmit)} className="flex-1 min-h-0 overflow-hidden flex flex-col">
-                            <div className="border rounded-md bg-muted/20 flex-1 min-h-0 overflow-hidden flex flex-col">
-                                <div className="grid grid-cols-12 gap-2 p-3 font-medium text-sm border-b bg-muted/50 shrink-0">
+                        <form id="bulk-history-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+                            <div className="border rounded-md bg-muted/20">
+                                <div className="hidden md:grid grid-cols-12 gap-2 p-3 font-medium text-sm border-b bg-muted/50">
                                     <div className="col-span-3">Month</div>
                                     <div className="col-span-2 text-center">Paid?</div>
                                     <div className="col-span-3">Amount (₹)</div>
                                     <div className="col-span-4">Date</div>
                                 </div>
-                                <ScrollArea className="flex-1 overflow-auto p-3">
+                                <div className="p-3">
                                     <div className="space-y-3">
                                         {fields.map((field, index) => {
                                             const monthLabel = MONTHS.find(m => m.value === String(field.month))?.label;
                                             const isPaid = watch(`items.${index}.isPaid`);
-                                            
+
                                             return (
-                                                <div key={field.id} className="grid grid-cols-12 gap-2 items-center">
-                                                    <div className="col-span-3 font-medium text-sm">
-                                                        {monthLabel?.slice(0, 3)} {field.year}
+                                                <div key={field.id} className="flex flex-col md:grid md:grid-cols-12 gap-3 md:gap-2 items-start md:items-center p-3 md:p-0 border rounded-md md:border-0 bg-card md:bg-transparent">
+                                                    <div className="flex items-center justify-between w-full md:col-span-3 md:block">
+                                                        <span className="font-medium text-sm">
+                                                            {monthLabel?.slice(0, 3)} {field.year}
+                                                        </span>
+                                                        <div className="md:hidden flex items-center gap-2">
+                                                            <span className="text-xs text-muted-foreground font-medium">Paid?</span>
+                                                            <Controller
+                                                                name={`items.${index}.isPaid`}
+                                                                control={control}
+                                                                render={({ field: switchField }) => (
+                                                                    <Switch
+                                                                        checked={switchField.value}
+                                                                        onCheckedChange={switchField.onChange}
+                                                                    />
+                                                                )}
+                                                            />
+                                                        </div>
                                                     </div>
-                                                    <div className="col-span-2 flex justify-center">
+                                                    
+                                                    <div className="hidden md:flex md:col-span-2 justify-center">
                                                         <Controller
                                                             name={`items.${index}.isPaid`}
                                                             control={control}
@@ -332,39 +349,44 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
                                                             )}
                                                         />
                                                     </div>
-                                                    <div className="col-span-3">
-                                                        <Input 
-                                                            type="number" 
-                                                            {...register(`items.${index}.amount`)} 
+                                                    
+                                                    <div className="w-full md:col-span-3 flex flex-col md:block gap-1">
+                                                        <span className="md:hidden text-xs text-muted-foreground font-medium">Amount (₹)</span>
+                                                        <Input
+                                                            type="number"
+                                                            {...register(`items.${index}.amount`)}
                                                             disabled={!isPaid}
-                                                            className="h-8"
+                                                            className="h-8 w-full"
                                                         />
                                                     </div>
-                                                    <div className="col-span-4">
-                                                        <Input 
-                                                            type="date" 
-                                                            {...register(`items.${index}.paidAt`)} 
+                                                    
+                                                    <div className="w-full md:col-span-4 flex flex-col md:block gap-1">
+                                                        <span className="md:hidden text-xs text-muted-foreground font-medium">Date</span>
+                                                        <Input
+                                                            type="date"
+                                                            {...register(`items.${index}.paidAt`)}
                                                             disabled={!isPaid}
-                                                            className="h-8"
+                                                            className="h-8 w-full"
                                                         />
                                                     </div>
                                                 </div>
                                             );
                                         })}
                                     </div>
-                                </ScrollArea>
+                                </div>
                             </div>
                         </form>
                     )}
+                    </div>
                 </div>
                 <DialogFooter className="flex sm:justify-between items-center w-full">
                     <div className="flex items-center space-x-2 w-full sm:w-auto mb-4 sm:mb-0">
                         {listGenerated && fields.length > 0 && (
                             <>
-                                <Checkbox 
-                                    id="bulk-gpay" 
-                                    checked={isGpay} 
-                                    onCheckedChange={(checked) => setIsGpay(checked === true)} 
+                                <Checkbox
+                                    id="bulk-gpay"
+                                    checked={isGpay}
+                                    onCheckedChange={(checked) => setIsGpay(checked === true)}
                                 />
                                 <Label htmlFor="bulk-gpay" className="cursor-pointer font-medium">
                                     All Paid via GPay
@@ -372,9 +394,9 @@ export function AddPastCollectionDialog({ members }: { members: Member[] }) {
                             </>
                         )}
                     </div>
-                    <Button 
-                        type="submit" 
-                        form="bulk-history-form" 
+                    <Button
+                        type="submit"
+                        form="bulk-history-form"
                         disabled={isPending || !listGenerated || fields.length === 0}
                     >
                         {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

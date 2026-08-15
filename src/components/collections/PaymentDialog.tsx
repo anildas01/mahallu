@@ -45,12 +45,12 @@ export function PaymentDialog({
     const [step, setStep] = useState<'payment' | 'success'>('payment');
     const [isPending, startTransition] = useTransition();
     const [loadingData, setLoadingData] = useState(false);
-    
+
     const [availableMonths, setAvailableMonths] = useState<PendingMonthDetails[]>([]);
     const [selectedPayments, setSelectedPayments] = useState<{ month: number; year: number; amount: number; isFuture: boolean }[]>([]);
     const [remarks, setRemarks] = useState("");
     const [isGpay, setIsGpay] = useState(false);
-    const [receiptData, setReceiptData] = useState<{amount: number; count: number; date: Date; receiptNo?: number; bookNo?: number}>({ amount: 0, count: 0, date: new Date() });
+    const [receiptData, setReceiptData] = useState<{ amount: number; count: number; date: Date; receiptNo?: number; bookNo?: number }>({ amount: 0, count: 0, date: new Date() });
 
     const receiptRef = useRef<HTMLDivElement>(null);
 
@@ -60,7 +60,7 @@ export function PaymentDialog({
             getMemberPendingAndFutureMonths(memberId).then(res => {
                 setAvailableMonths(res);
                 setLoadingData(false);
-                
+
                 // If opening this dialog for a specific month, default select it if it exists
                 const target = res.find(m => m.month === month && m.year === year);
                 if (target && !target.isFuture) { // Only auto-select if it's pending (not future)
@@ -94,7 +94,7 @@ export function PaymentDialog({
     };
 
     const updateAmount = (month: number, year: number, newAmount: number) => {
-        setSelectedPayments(prev => 
+        setSelectedPayments(prev =>
             prev.map(p => (p.month === month && p.year === year) ? { ...p, amount: newAmount } : p)
         );
     };
@@ -138,7 +138,7 @@ export function PaymentDialog({
 
     const pendingList = availableMonths.filter(m => !m.isFuture);
     const futureList = availableMonths.filter(m => m.isFuture);
-    
+
     // Derived selected future months for the dropdown exclusion
     const selectedFuture = selectedPayments.filter(p => p.isFuture);
 
@@ -158,12 +158,12 @@ export function PaymentDialog({
         const receiptNode = receiptRef.current;
         if (!receiptNode) return toast.error("Receipt element not found");
         const parent = receiptNode.parentElement;
-        
+
         const toastId = toast.loading("Generating PDF...");
         try {
             const htmlToImage = await import('html-to-image');
             const jsPDF = (await import('jspdf')).default;
-            
+
             let wasHidden = false;
             if (parent && (parent.style.display === 'none' || parent.classList.contains('hidden'))) {
                 parent.classList.remove('hidden');
@@ -171,16 +171,16 @@ export function PaymentDialog({
                 parent.style.left = '-9999px';
                 parent.style.display = 'block';
                 wasHidden = true;
-                
+
                 // Allow browser to perform layout pass before capturing
                 await new Promise(resolve => setTimeout(resolve, 150));
             }
 
-            const imgData = await htmlToImage.toPng(receiptNode, { 
-                pixelRatio: 2, 
+            const imgData = await htmlToImage.toPng(receiptNode, {
+                pixelRatio: 2,
                 backgroundColor: '#ffffff'
             });
-            
+
             if (wasHidden && parent) {
                 parent.classList.add('hidden');
                 parent.style.position = '';
@@ -209,7 +209,7 @@ export function PaymentDialog({
         const receiptNode = receiptRef.current;
         if (!receiptNode) return toast.error("Receipt element not found");
         const parent = receiptNode.parentElement;
-        
+
         try {
             let wasHidden = false;
             if (parent && parent.classList.contains('hidden')) {
@@ -217,14 +217,14 @@ export function PaymentDialog({
                 parent.style.position = 'absolute';
                 parent.style.left = '-9999px';
                 wasHidden = true;
-                
+
                 // Allow browser to perform layout pass before capturing
                 await new Promise(resolve => setTimeout(resolve, 150));
             }
 
             const htmlToImage = await import('html-to-image');
-            const blob = await htmlToImage.toBlob(receiptNode, { 
-                pixelRatio: 2, 
+            const blob = await htmlToImage.toBlob(receiptNode, {
+                pixelRatio: 2,
                 backgroundColor: '#ffffff'
             });
 
@@ -300,10 +300,10 @@ export function PaymentDialog({
                                                 {pendingList.map(pm => {
                                                     const isSelected = selectedPayments.some(s => s.month === pm.month && s.year === pm.year);
                                                     const selectedData = selectedPayments.find(s => s.month === pm.month && s.year === pm.year);
-                                                    
+
                                                     return (
                                                         <div key={`${pm.month}-${pm.year}`} className="flex items-center gap-3">
-                                                            <Checkbox 
+                                                            <Checkbox
                                                                 id={`pm-${pm.month}-${pm.year}`}
                                                                 checked={isSelected}
                                                                 onCheckedChange={() => toggleMonth(pm)}
@@ -315,8 +315,8 @@ export function PaymentDialog({
                                                                 {isSelected ? (
                                                                     <div className="flex items-center gap-2">
                                                                         <span className="text-xs text-muted-foreground">Amount:</span>
-                                                                        <Input 
-                                                                            type="number" 
+                                                                        <Input
+                                                                            type="number"
                                                                             className="h-8 w-20 text-right"
                                                                             value={selectedData?.amount || 0}
                                                                             onChange={(e) => updateAmount(pm.month, pm.year, Number(e.target.value))}
@@ -342,7 +342,7 @@ export function PaymentDialog({
                                             <Plus className="h-3 w-3 mr-1" /> Add Advance
                                         </Button>
                                     </div>
-                                    
+
                                     {selectedFuture.length > 0 && (
                                         <ScrollArea className="h-[120px] w-full rounded-md border p-3 bg-muted/30">
                                             <div className="space-y-3">
@@ -350,8 +350,8 @@ export function PaymentDialog({
                                                     <div key={`fm-${fm.month}-${fm.year}`} className="flex items-center justify-between">
                                                         <span className="font-medium text-sm">{getMonthName(fm.month, fm.year)}</span>
                                                         <div className="flex items-center gap-2">
-                                                            <Input 
-                                                                type="number" 
+                                                            <Input
+                                                                type="number"
                                                                 className="h-8 w-20 text-right"
                                                                 value={fm.amount}
                                                                 onChange={(e) => updateAmount(fm.month, fm.year, Number(e.target.value))}
@@ -387,10 +387,10 @@ export function PaymentDialog({
                                     />
                                 </div>
                                 <div className="flex items-center space-x-2 mt-2 pt-2 border-t">
-                                    <Checkbox 
-                                        id="gpay" 
-                                        checked={isGpay} 
-                                        onCheckedChange={(checked) => setIsGpay(checked === true)} 
+                                    <Checkbox
+                                        id="gpay"
+                                        checked={isGpay}
+                                        onCheckedChange={(checked) => setIsGpay(checked === true)}
                                     />
                                     <Label htmlFor="gpay" className="cursor-pointer font-medium">
                                         Paid via GPay
