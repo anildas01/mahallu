@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useTransition } from "react";
-import { recordMultiplePayments, getMemberPendingAndFutureMonths, PendingMonthDetails } from "@/actions/payment.actions";
+import { recordMultiplePayments, getMemberPendingAndFutureMonths, PendingMonthDetails, revalidateAllData } from "@/actions/payment.actions";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -50,7 +50,7 @@ export function PaymentDialog({
     const [selectedPayments, setSelectedPayments] = useState<{ month: number; year: number; amount: number; isFuture: boolean }[]>([]);
     const [remarks, setRemarks] = useState("");
     const [isGpay, setIsGpay] = useState(false);
-    const [receiptData, setReceiptData] = useState<{amount: number; count: number; date: Date}>({ amount: 0, count: 0, date: new Date() });
+    const [receiptData, setReceiptData] = useState<{amount: number; count: number; date: Date; receiptNo?: number; bookNo?: number}>({ amount: 0, count: 0, date: new Date() });
 
     const receiptRef = useRef<HTMLDivElement>(null);
 
@@ -71,6 +71,16 @@ export function PaymentDialog({
             });
         }
     }, [open, memberId, month, year, step]);
+
+    // Auto-trigger print when step changes to success
+    useEffect(() => {
+        if (step === 'success') {
+            const timer = setTimeout(() => {
+                handlePrint();
+            }, 500);
+            return () => clearTimeout(timer);
+        }
+    }, [step]);
 
     const toggleMonth = (m: PendingMonthDetails) => {
         setSelectedPayments(prev => {
@@ -99,8 +109,10 @@ export function PaymentDialog({
 
         startTransition(async () => {
             try {
-                await recordMultiplePayments(memberId, selectedPayments, remarks, isGpay);
-                setReceiptData({ amount: totalAmount, count: selectedPayments.length, date: new Date() });
+                const res = await recordMultiplePayments(memberId, selectedPayments, remarks, isGpay);
+                const receiptNo = res.receiptNo || 2988;
+                const bookNo = Math.ceil(receiptNo / 50);
+                setReceiptData({ amount: totalAmount, count: selectedPayments.length, date: new Date(), receiptNo, bookNo });
                 setStep('success');
             } catch (error) {
                 console.error(error);
@@ -112,6 +124,9 @@ export function PaymentDialog({
     const resetDialog = (isOpen: boolean) => {
         setOpen(isOpen);
         if (!isOpen) {
+            if (step === 'success') {
+                revalidateAllData();
+            }
             setTimeout(() => {
                 setStep('payment');
                 setSelectedPayments([]);
@@ -140,13 +155,15 @@ export function PaymentDialog({
 
     // --- PDF/Share logic ---
     const handlePrint = async () => {
-        if (!receiptRef.current) return toast.error("Receipt element not found");
+        const receiptNode = receiptRef.current;
+        if (!receiptNode) return toast.error("Receipt element not found");
+        const parent = receiptNode.parentElement;
+        
         const toastId = toast.loading("Generating PDF...");
         try {
-            const html2canvas = (await import('html2canvas')).default;
+            const htmlToImage = await import('html-to-image');
             const jsPDF = (await import('jspdf')).default;
             
-            const parent = receiptRef.current.parentElement;
             let wasHidden = false;
             if (parent && (parent.style.display === 'none' || parent.classList.contains('hidden'))) {
                 parent.classList.remove('hidden');
@@ -154,9 +171,15 @@ export function PaymentDialog({
                 parent.style.left = '-9999px';
                 parent.style.display = 'block';
                 wasHidden = true;
+                
+                // Allow browser to perform layout pass before capturing
+                await new Promise(resolve => setTimeout(resolve, 150));
             }
 
-            const canvas = await html2canvas(receiptRef.current, { scale: 2, backgroundColor: '#ffffff' });
+            const imgData = await htmlToImage.toPng(receiptNode, { 
+                pixelRatio: 2, 
+                backgroundColor: '#ffffff'
+            });
             
             if (wasHidden && parent) {
                 parent.classList.add('hidden');
@@ -165,7 +188,6 @@ export function PaymentDialog({
                 parent.style.display = '';
             }
 
-            const imgData = canvas.toDataURL('image/png');
             const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
             const imgProps = pdf.getImageProperties(imgData);
             const pdfWidth = pdf.internal.pageSize.getWidth();
@@ -184,19 +206,27 @@ export function PaymentDialog({
     };
 
     const handleShare = async () => {
-        if (!receiptRef.current) return toast.error("Receipt element not found");
+        const receiptNode = receiptRef.current;
+        if (!receiptNode) return toast.error("Receipt element not found");
+        const parent = receiptNode.parentElement;
+        
         try {
-            const parent = receiptRef.current.parentElement;
             let wasHidden = false;
             if (parent && parent.classList.contains('hidden')) {
                 parent.classList.remove('hidden');
                 parent.style.position = 'absolute';
                 parent.style.left = '-9999px';
                 wasHidden = true;
+                
+                // Allow browser to perform layout pass before capturing
+                await new Promise(resolve => setTimeout(resolve, 150));
             }
 
-            const html2canvas = (await import('html2canvas')).default;
-            const canvas = await html2canvas(receiptRef.current, { scale: 2, backgroundColor: '#ffffff', logging: false });
+            const htmlToImage = await import('html-to-image');
+            const blob = await htmlToImage.toBlob(receiptNode, { 
+                pixelRatio: 2, 
+                backgroundColor: '#ffffff'
+            });
 
             if (wasHidden && parent) {
                 parent.classList.add('hidden');
@@ -204,26 +234,24 @@ export function PaymentDialog({
                 parent.style.left = '';
             }
 
-            canvas.toBlob(async (blob) => {
-                if (!blob) return;
-                const file = new File([blob], `receipt_${memberName}_${Date.now()}.png`, { type: 'image/png' });
-                if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                        await navigator.share({ files: [file], title: 'Payment Receipt', text: `Payment Receipt for ${memberName}` });
-                        toast.success("Shared successfully!");
-                    } catch (error) { console.error(error); }
-                } else {
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.download = `receipt_${memberName}_${Date.now()}.png`;
-                    link.href = url;
-                    link.click();
-                    URL.revokeObjectURL(url);
-                    toast.success("Receipt image downloaded!");
-                    const text = `Assalamu Alaikum ${memberName}, please find attached your receipt.`;
-                    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-                }
-            }, 'image/png');
+            if (!blob) return;
+            const file = new File([blob], `receipt_${memberName}_${Date.now()}.png`, { type: 'image/png' });
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                try {
+                    await navigator.share({ files: [file], title: 'Payment Receipt', text: `Payment Receipt for ${memberName}` });
+                    toast.success("Shared successfully!");
+                } catch (error) { console.error(error); }
+            } else {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.download = `receipt_${memberName}_${Date.now()}.png`;
+                link.href = url;
+                link.click();
+                URL.revokeObjectURL(url);
+                toast.success("Receipt image downloaded!");
+                const text = `Assalamu Alaikum ${memberName}, please find attached your receipt.`;
+                window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+            }
         } catch (error) {
             console.error(error);
             toast.error("Failed to generate receipt image");
@@ -406,6 +434,8 @@ export function PaymentDialog({
                                 months={selectedPayments} // New prop for Receipt
                                 date={receiptData.date}
                                 id={`TXN-${Date.now().toString().slice(-6)}`}
+                                receiptNo={receiptData.receiptNo}
+                                bookNo={receiptData.bookNo}
                             />
                         </div>
                     </div>

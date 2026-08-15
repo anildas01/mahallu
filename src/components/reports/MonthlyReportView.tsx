@@ -62,7 +62,8 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                     Due: m.amountDue,
                                     Paid: m.amountPaid,
                                     Balance: m.pendingAmount,
-                                    GPay: m.isGpay ? "Yes" : "No"
+                                    GPay: m.isGpay ? "Yes" : "No",
+                                    Receipt: m.receiptNo ? `Bk ${Math.ceil(m.receiptNo / 50)} / Pg ${m.receiptNo}` : "-"
                                 })));
                                 const workbook = XLSX.utils.book_new();
                                 XLSX.utils.book_append_sheet(workbook, worksheet, `${monthName} ${year}`);
@@ -81,7 +82,7 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
 
                                 autoTable(doc, {
                                     startY: 30,
-                                    head: [['Member', 'House', 'Status', 'Due', 'Paid', 'Balance', 'GPay']],
+                                    head: [['Member', 'House', 'Status', 'Due', 'Paid', 'Bal', 'GPay', 'Receipt']],
                                     body: data.details.map(m => [
                                         m.name,
                                         m.houseName || '',
@@ -89,7 +90,8 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                         m.amountDue,
                                         m.amountPaid,
                                         m.pendingAmount,
-                                        m.isGpay ? "Yes" : "No"
+                                        m.isGpay ? "Yes" : "No",
+                                        m.receiptNo ? `Bk ${Math.ceil(m.receiptNo / 50)} / Pg ${m.receiptNo}` : "-"
                                     ]),
                                 });
                                 doc.save(`Report_${monthName}_${year}.pdf`);
@@ -285,6 +287,7 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                                 <TableHead className="text-center">House</TableHead>
                                                 <TableHead className="text-center">Status</TableHead>
                                                 <TableHead className="text-center">Method</TableHead>
+                                                <TableHead className="text-center">Receipt</TableHead>
                                                 <TableHead className="text-right">Paid / Due</TableHead>
                                             </TableRow>
                                         </TableHeader>
@@ -308,6 +311,9 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                                                 {member.isGpay ? "GPay" : "Cash"}
                                                             </Badge>
                                                         ) : "-"}
+                                                    </TableCell>
+                                                    <TableCell className="text-center text-sm font-mono text-muted-foreground whitespace-nowrap">
+                                                        {member.receiptNo ? `Bk ${Math.ceil(member.receiptNo / 50)} / Pg ${member.receiptNo}` : "-"}
                                                     </TableCell>
                                                     <TableCell className="text-right whitespace-nowrap">
                                                         <span className="text-green-600 font-medium">₹{member.amountPaid}</span>
@@ -343,6 +349,12 @@ export function MonthlyReportView({ open, onOpenChange, month, year, monthName }
                                                         <Badge variant="outline" className={member.isGpay ? "text-blue-600 border-blue-200 bg-blue-50" : "text-green-600 border-green-200 bg-green-50"}>
                                                             {member.isGpay ? "GPay" : "Cash"}
                                                         </Badge>
+                                                    </div>
+                                                )}
+                                                {member.receiptNo && (
+                                                    <div className="flex justify-between items-center text-sm pt-2 border-t mt-1">
+                                                        <span className="text-muted-foreground">Receipt</span>
+                                                        <span className="font-mono text-xs">Bk {Math.ceil(member.receiptNo / 50)} / Pg {member.receiptNo}</span>
                                                     </div>
                                                 )}
                                                 <div className="flex justify-between items-center text-sm pt-2 border-t mt-1">

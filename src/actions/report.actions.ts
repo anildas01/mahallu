@@ -12,6 +12,7 @@ export interface MonthlyReportItem {
     amountPaid: number;
     pendingAmount: number;
     isGpay: boolean;
+    receiptNo?: number | null;
 }
 
 export interface MonthlyReportSummary {
@@ -81,6 +82,7 @@ export async function getMonthlyReport(month: number, year: number): Promise<Mon
             amountPaid: memberPaid,
             pendingAmount: Math.max(0, memberPending),
             isGpay: payment?.isGpay || false,
+            receiptNo: payment?.receiptNo,
         });
     }
 

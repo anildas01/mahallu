@@ -15,6 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { Search } from "lucide-react";
 import { EditMemberDialog } from "./EditMemberDialog";
 import { DeleteMemberDialog } from "./DeleteMemberDialog";
+import { MemberDetailSheet } from "./MemberDetailSheet";
+import { useState } from "react";
 
 interface MembersTableProps {
     members: Member[];
@@ -24,6 +26,14 @@ export function MembersTable({ members }: MembersTableProps) {
     const searchParams = useSearchParams();
     const pathname = usePathname();
     const { replace } = useRouter();
+    
+    const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+    const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+    const handleRowClick = (member: Member) => {
+        setSelectedMember(member);
+        setIsSheetOpen(true);
+    };
 
     function handleSearch(term: string) {
         const params = new URLSearchParams(searchParams);
@@ -71,7 +81,11 @@ export function MembersTable({ members }: MembersTableProps) {
                             </TableRow>
                         ) : (
                             members.map((member) => (
-                                <TableRow key={member.id}>
+                                <TableRow 
+                                    key={member.id}
+                                    className="cursor-pointer hover:bg-muted/50 transition-colors"
+                                    onClick={() => handleRowClick(member)}
+                                >
                                     <TableCell className="font-medium">{member.name}</TableCell>
                                     <TableCell>{member.houseName || "-"}</TableCell>
                                     <TableCell>{member.phone || "-"}</TableCell>
@@ -81,7 +95,7 @@ export function MembersTable({ members }: MembersTableProps) {
                                             {member.status}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="text-right">
+                                    <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                                         <div className="flex justify-end gap-2">
                                             <EditMemberDialog member={member} />
                                             <DeleteMemberDialog member={member} />
@@ -102,7 +116,11 @@ export function MembersTable({ members }: MembersTableProps) {
                     </div>
                 ) : (
                     members.map((member) => (
-                        <div key={member.id} className="flex flex-col p-4 border rounded-md bg-card gap-3">
+                        <div 
+                            key={member.id} 
+                            className="flex flex-col p-4 border rounded-md bg-card gap-3 cursor-pointer hover:bg-muted/50 transition-colors"
+                            onClick={() => handleRowClick(member)}
+                        >
                             <div className="flex justify-between items-start">
                                 <div>
                                     <h3 className="font-medium text-lg">{member.name}</h3>
@@ -116,7 +134,7 @@ export function MembersTable({ members }: MembersTableProps) {
                                 <span className="text-muted-foreground">{member.phone || "No phone"}</span>
                                 <span className="font-semibold text-primary">₹{member.monthlyAmount}/mo</span>
                             </div>
-                            <div className="flex justify-end gap-2 pt-2 border-t mt-1">
+                            <div className="flex justify-end gap-2 pt-2 border-t mt-1" onClick={(e) => e.stopPropagation()}>
                                 <EditMemberDialog member={member} />
                                 <DeleteMemberDialog member={member} />
                             </div>
@@ -124,6 +142,12 @@ export function MembersTable({ members }: MembersTableProps) {
                     ))
                 )}
             </div>
+
+            <MemberDetailSheet 
+                open={isSheetOpen}
+                onOpenChange={setIsSheetOpen}
+                member={selectedMember}
+            />
         </div>
     );
 }

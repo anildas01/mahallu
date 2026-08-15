@@ -1,10 +1,20 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import HistoricalCollections from "./HistoricalCollections";
 import HistoricalExpenses from "./HistoricalExpenses";
 
 export default function HistoryTabs({ initialPayments, initialExpenses, members }: any) {
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    if (!mounted) {
+        return null;
+    }
     return (
         <Tabs defaultValue="collections" className="space-y-4">
             <TabsList>

@@ -35,6 +35,9 @@ export interface MemberHistory {
     amountDue: number;
     amountPaid: number;
     paidAt: Date | null;
+    receiptNo?: number | null;
+    isGpay?: boolean;
+    paymentId?: number;
   }[];
 }
 
@@ -217,7 +220,10 @@ export async function getMemberHistory(memberId: number): Promise<MemberHistory>
       status,
       amountDue: due,
       amountPaid: paid,
-      paidAt: payment?.paidAt || null
+      paidAt: payment?.paidAt || null,
+      receiptNo: payment?.receiptNo,
+      isGpay: payment?.isGpay,
+      paymentId: payment?.id
     });
 
     totalPaid += paid;
@@ -323,6 +329,13 @@ export async function recordMultiplePayments(
   const member = await prisma.member.findUnique({ where: { id: memberId } });
   if (!member) throw new Error("Member not found");
 
+  // Determine the next receipt number globally
+  const lastReceipt = await prisma.payment.findFirst({
+    where: { receiptNo: { not: null } },
+    orderBy: { receiptNo: 'desc' }
+  });
+  const nextReceiptNo = (lastReceipt?.receiptNo ?? 2987) + 1;
+
   const amountDue = member.monthlyAmount;
 
   await prisma.$transaction(async (tx) => {
@@ -344,7 +357,8 @@ export async function recordMultiplePayments(
             status,
             paidAt: new Date(),
             remarks: remarks || existingPayment.remarks,
-            isGpay
+            isGpay,
+            receiptNo: nextReceiptNo
           }
         });
       } else {
@@ -360,14 +374,15 @@ export async function recordMultiplePayments(
             status,
             paidAt: new Date(),
             remarks,
-            isGpay
+            isGpay,
+            receiptNo: nextReceiptNo
           }
         });
       }
     }
   });
 
-  revalidatePath("/", "layout");
+  return { success: true, receiptNo: nextReceiptNo };
 }
 
 export async function recordPayment(
@@ -387,6 +402,13 @@ export async function recordPayment(
     status = PaymentStatus.PARTIAL;
   }
 
+  // Determine the next receipt number globally
+  const lastReceipt = await prisma.payment.findFirst({
+    where: { receiptNo: { not: null } },
+    orderBy: { receiptNo: 'desc' }
+  });
+  const nextReceiptNo = (lastReceipt?.receiptNo ?? 2987) + 1;
+
   // Check if payment exists
   const existingPayment = await prisma.payment.findFirst({
     where: { memberId, month, year }
@@ -399,7 +421,8 @@ export async function recordPayment(
         amountPaid: existingPayment.amountPaid ? existingPayment.amountPaid + amount : amount,
         status: (existingPayment.amountPaid || 0) + amount >= amountDue ? PaymentStatus.PAID : PaymentStatus.PARTIAL,
         paidAt: new Date(),
-        remarks
+        remarks,
+        receiptNo: nextReceiptNo
       }
     });
   } else {
@@ -412,12 +435,14 @@ export async function recordPayment(
         amountPaid: amount,
         status,
         paidAt: new Date(),
-        remarks
+        remarks,
+        receiptNo: nextReceiptNo
       }
     });
   }
 
   revalidatePath("/", "layout");
+  return { success: true, receiptNo: nextReceiptNo };
 }
 
 // History specific actions
@@ -615,4 +640,8 @@ export async function getHistoricalPayments(limit = 100) {
     ],
     take: limit
   });
+}
+
+export async function revalidateAllData() {
+  revalidatePath("/", "layout");
 }

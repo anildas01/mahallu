@@ -30,6 +30,7 @@ model Payment {
   remarks    String?
   collectedBy String? // Track who collected it
   isGpay     Boolean @default(false) // Track if payment was via GPay
+  receiptNo  Int?    // Track receipt page number (Book number is computed)
 
   member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
   

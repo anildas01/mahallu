@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { AddPastCollectionDialog } from "./dialogs/AddPastCollectionDialog";
 import { EditPastCollectionDialog } from "./dialogs/EditPastCollectionDialog";
 import { DeletePastCollectionDialog } from "./dialogs/DeletePastCollectionDialog";
+import { ReceiptDialog } from "@/components/payments/ReceiptDialog";
 import { Member } from "@prisma/client";
 
 interface HistoricalCollectionsProps {
@@ -67,6 +68,7 @@ export default function HistoricalCollections({ initialPayments, members }: Hist
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">
+                                            <ReceiptDialog payment={payment} />
                                             <EditPastCollectionDialog payment={payment} />
                                             <DeletePastCollectionDialog payment={payment} />
                                         </div>
@@ -103,6 +105,7 @@ export default function HistoricalCollections({ initialPayments, members }: Hist
                                 <span className="font-semibold text-primary">₹{payment.amountPaid}</span>
                             </div>
                             <div className="flex justify-end gap-2 pt-2 border-t mt-1">
+                                <ReceiptDialog payment={payment} />
                                 <EditPastCollectionDialog payment={payment} />
                                 <DeletePastCollectionDialog payment={payment} />
                             </div>
