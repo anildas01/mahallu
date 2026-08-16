@@ -1,11 +1,11 @@
 
 import { ExpenseDialog } from "@/components/expenses/ExpenseDialog";
-import { getExpenses, deleteExpense } from "@/actions/expense.actions";
+import { EditExpenseDialog } from "@/components/expenses/EditExpenseDialog";
+import { getExpenses } from "@/actions/expense.actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
-// import { DeleteExpenseButton } from "@/components/expenses/DeleteExpenseButton"; // Helper for deleting
 
 export const dynamic = 'force-dynamic';
 
@@ -33,12 +33,13 @@ export default async function ExpensesPage() {
                                     <TableHead>Title</TableHead>
                                     <TableHead>Category</TableHead>
                                     <TableHead className="text-right">Amount</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {expenses.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                                             No expenses recorded yet.
                                         </TableCell>
                                     </TableRow>
@@ -55,6 +56,9 @@ export default async function ExpensesPage() {
                                             </TableCell>
                                             <TableCell className="text-right font-medium text-red-600">
                                                 -₹{expense.amount.toLocaleString()}
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                <EditExpenseDialog expense={expense} />
                                             </TableCell>
                                         </TableRow>
                                     ))
@@ -86,8 +90,9 @@ export default async function ExpensesPage() {
                                 {expense.description && (
                                     <p className="text-sm text-muted-foreground mt-1">{expense.description}</p>
                                 )}
-                                <div className="mt-2 pt-2 border-t">
+                                <div className="mt-2 pt-2 border-t flex justify-between items-center">
                                     <Badge variant="secondary">{expense.category}</Badge>
+                                    <EditExpenseDialog expense={expense} />
                                 </div>
                             </div>
                         ))
