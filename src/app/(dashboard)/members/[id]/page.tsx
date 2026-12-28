@@ -6,7 +6,7 @@ import { ALL_ROLES } from "@/lib/rbac";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Member Vari Ledger & DPDP Governance",
+  title: "Member Ledger",
 };
 
 interface MemberDetailPageProps {

@@ -10,7 +10,7 @@ import { ALL_ROLES } from "@/lib/rbac";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Households & Members Register",
+  title: "Members",
 };
 
 export default async function MembersPage() {

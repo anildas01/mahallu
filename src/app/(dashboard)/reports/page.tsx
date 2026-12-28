@@ -20,7 +20,7 @@ import { ALL_ROLES, canRolePerform } from "@/lib/rbac";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Financial Reports & Exports",
+  title: "Reports",
 };
 
 export default async function ReportsPage() {

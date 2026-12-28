@@ -18,7 +18,7 @@ import { canRolePerform } from "@/lib/rbac";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Expenses & Opening Balances",
+  title: "Expenses",
 };
 
 export default async function ExpensesPage() {

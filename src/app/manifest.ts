@@ -2,16 +2,35 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Mahallu Fund — Community Treasury & Vari Ledger",
+    name: "Mahallu Fund",
     short_name: "Mahallu Fund",
     description:
-      "Bilingual Mahallu fund, monthly vari collection, cashbook, and dues management platform.",
+      "Mahallu community treasury, monthly vari ledger, receipts, and financial reports.",
     start_url: "/dashboard",
+    scope: "/",
     display: "standalone",
     background_color: "#F8FAFC",
     theme_color: "#047857",
     lang: "en-IN",
     icons: [
+      {
+        src: "/icons/icon-192.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/icons/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/icons/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
       {
         src: "/icon.svg",
         sizes: "any",

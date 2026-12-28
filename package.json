@@ -10,8 +10,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
-    "db:bootstrap": "tsx scripts/bootstrap-prod.ts"
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:bootstrap": "tsx scripts/bootstrap-prod.ts",
+    "db:keepalive": "tsx scripts/keep-alive.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans-malayalam": "^6.0.0",

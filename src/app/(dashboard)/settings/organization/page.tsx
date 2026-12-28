@@ -17,7 +17,7 @@ import type { OrgSettingsDto } from "@/lib/member-validation";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Organization & DPDP Settings",
+  title: "Organization Settings",
 };
 
 export default async function OrganizationSettingsPage() {

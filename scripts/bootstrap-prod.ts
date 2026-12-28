@@ -42,9 +42,17 @@ export async function runProductionBootstrap(): Promise<void> {
     );
   }
 
-  const rawUsername = process.env.INITIAL_ADMIN_USERNAME?.trim() ?? "";
-  const rawEmail = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase() ?? "";
-  const rawPassword = process.env.INITIAL_ADMIN_PASSWORD ?? "";
+  const rawUsername =
+    process.env.INITIAL_ADMIN_USERNAME?.trim() ||
+    process.env.ADMIN_USER?.trim() ||
+    "";
+  const rawEmail =
+    process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase() ||
+    (rawUsername ? `${rawUsername.toLowerCase()}@mahallu.local` : "");
+  const rawPassword =
+    process.env.INITIAL_ADMIN_PASSWORD ??
+    process.env.ADMIN_PASSWORD ??
+    "";
   const adminName =
     process.env.INITIAL_ADMIN_NAME?.trim() || "Mahallu President";
 

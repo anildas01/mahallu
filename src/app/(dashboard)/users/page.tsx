@@ -15,7 +15,7 @@ import { UserManagementClient } from "@/components/users/UserManagementClient";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Committee Users & Roles",
+  title: "Users",
 };
 
 export default async function UsersPage() {

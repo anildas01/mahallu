@@ -10,7 +10,7 @@ import { ALL_ROLES, canRolePerform } from "@/lib/rbac";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Collections & Receipts",
+  title: "Collections",
 };
 
 export default async function CollectionsPage() {

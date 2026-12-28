@@ -412,6 +412,7 @@ CREATE INDEX "idx_audit_actor" ON "audit_logs" ("actor_user_id", "created_at" DE
 DO $$
 DECLARE
   tbl TEXT;
+  has_app_role BOOLEAN := FALSE;
   all_tables TEXT[] := ARRAY[
     'users','sessions','accounts','verifications','two_factors','rate_limits',
     'organization_settings','households','members','member_fee_schedules',
@@ -419,12 +420,16 @@ DECLARE
     'opening_balances','member_consents','audit_logs'
   ];
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mahallu_app') THEN
-    CREATE ROLE mahallu_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
-  END IF;
-
-  GRANT USAGE ON SCHEMA public TO mahallu_app;
-  GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO mahallu_app;
+  BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mahallu_app') THEN
+      CREATE ROLE mahallu_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+    END IF;
+    has_app_role := TRUE;
+    GRANT USAGE ON SCHEMA public TO mahallu_app;
+    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO mahallu_app;
+  EXCEPTION WHEN insufficient_privilege THEN
+    has_app_role := EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mahallu_app');
+  END;
 
   FOREACH tbl IN ARRAY all_tables
   LOOP
@@ -444,20 +449,27 @@ BEGIN
       END IF;
     END IF;
 
-    -- Least-privilege table grants to mahallu_app (NO DELETE on append-only financial/audit tables!)
-    IF tbl IN ('receipts','receipt_allocations','expenses','audit_logs') THEN
-      EXECUTE format('GRANT SELECT, INSERT, UPDATE ON TABLE %I TO mahallu_app;', tbl);
-      EXECUTE format('REVOKE DELETE ON TABLE %I FROM mahallu_app;', tbl);
-    ELSE
-      EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I TO mahallu_app;', tbl);
+    -- Least-privilege table grants + policy to mahallu_app when role is available
+    IF has_app_role THEN
+      BEGIN
+        IF tbl IN ('receipts','receipt_allocations','expenses','audit_logs') THEN
+          EXECUTE format('GRANT SELECT, INSERT, UPDATE ON TABLE %I TO mahallu_app;', tbl);
+          EXECUTE format('REVOKE DELETE ON TABLE %I FROM mahallu_app;', tbl);
+        ELSE
+          EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I TO mahallu_app;', tbl);
+        END IF;
+
+        EXECUTE format('DROP POLICY IF EXISTS server_app_access ON %I;', tbl);
+        EXECUTE format(
+          'CREATE POLICY server_app_access ON %I FOR ALL TO mahallu_app USING (true) WITH CHECK (true);',
+          tbl
+        );
+      EXCEPTION WHEN insufficient_privilege THEN
+        NULL;
+      END;
     END IF;
 
-    -- Explicit RLS policies for server app role (mahallu_app) + current migration/owner role
-    EXECUTE format('DROP POLICY IF EXISTS server_app_access ON %I;', tbl);
-    EXECUTE format(
-      'CREATE POLICY server_app_access ON %I FOR ALL TO mahallu_app USING (true) WITH CHECK (true);',
-      tbl
-    );
+    -- Explicit RLS policy for the active migration/owner database role (e.g. Supabase postgres)
     EXECUTE format('DROP POLICY IF EXISTS owner_app_access ON %I;', tbl);
     EXECUTE format(
       'CREATE POLICY owner_app_access ON %I FOR ALL TO %I USING (true) WITH CHECK (true);',

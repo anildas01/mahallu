@@ -21,17 +21,49 @@ const notoSansMalayalam = Noto_Sans_Malayalam({
 });
 
 export const metadata: Metadata = {
+  applicationName: "Mahallu Fund",
   title: {
-    default: "Mahallu Fund — Community Treasury & Vari Ledger",
+    default: "Mahallu Fund",
     template: "%s | Mahallu Fund",
   },
   description:
-    "Bilingual Mahallu fund, monthly vari collection, cashbook, and dues management platform.",
+    "Mahallu community treasury, monthly vari ledger, receipts, and financial reports.",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: [{ url: "/favicon.ico" }],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Mahallu Fund",
+    statusBarStyle: "default",
+  },
+  openGraph: {
+    title: "Mahallu Fund",
+    description:
+      "Mahallu community treasury, monthly vari ledger, receipts, and financial reports.",
+    siteName: "Mahallu Fund",
+    type: "website",
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#047857",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#047857" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1120" },
+  ],
 };
 
 export default function RootLayout({
