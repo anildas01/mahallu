@@ -87,7 +87,7 @@ export const RBAC_PERMISSIONS = {
 
   "reports.dashboard": ALL_ROLES,
   "reports.cashbook": ["PRESIDENT_ADMIN", "SECRETARY", "TREASURER", "AUDITOR"],
-  "reports.dues": ["PRESIDENT_ADMIN", "SECRETARY", "TREASURER", "AUDITOR"],
+  "reports.dues": ALL_ROLES,
   "reports.export": ["PRESIDENT_ADMIN", "SECRETARY", "TREASURER", "AUDITOR"],
   "auditLogs.read": ["PRESIDENT_ADMIN", "TREASURER", "AUDITOR"],
 } as const satisfies Record<string, readonly Role[]>;

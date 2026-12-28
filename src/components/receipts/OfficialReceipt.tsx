@@ -9,10 +9,12 @@ import {
   ReceiptText,
   ShieldCheck,
 } from "lucide-react";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { PaymentMethod } from "@/db/schema";
-import { formatDateIst, formatInrFromPaise } from "@/lib/dates";
+import { formatDateIst } from "@/lib/dates";
+import { formatRupeesIn, t } from "@/lib/i18n";
 import type { ReceiptExportData } from "@/lib/reporting-engine";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +41,7 @@ export function OfficialReceipt({
   canDownloadPdf = true,
   className,
 }: OfficialReceiptProps) {
+  const { locale } = usePreferences();
   const [lang, setLang] = useState<ReceiptLang>(initialLang);
   const [printFormat, setPrintFormat] = useState<PrintFormat>("a5");
 
@@ -61,7 +64,7 @@ export function OfficialReceipt({
   }
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className={cn("motion-fade-up space-y-4", className)}>
       {/* Screen-only Action & Bilingual Switch Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-2xs print:hidden">
         <div
@@ -102,7 +105,7 @@ export function OfficialReceipt({
             onClick={() => handlePrint("a5")}
           >
             <Printer className="size-4" aria-hidden="true" />
-            Print A5
+            {t(locale, "receipt.printA5")}
           </Button>
           <Button
             type="button"
@@ -111,13 +114,13 @@ export function OfficialReceipt({
             onClick={() => handlePrint("thermal")}
           >
             <ReceiptText className="size-4" aria-hidden="true" />
-            Print 80mm Thermal
+            {t(locale, "receipt.printThermal")}
           </Button>
           {canDownloadPdf && (
             <Button size="sm" asChild>
               <a href={pdfHref} download>
                 <Download className="size-4" aria-hidden="true" />
-                Download PDF
+                {t(locale, "receipt.downloadPdf")}
               </a>
             </Button>
           )}
@@ -178,10 +181,10 @@ export function OfficialReceipt({
                     <CheckCircle2 className="size-3" aria-hidden="true" />
                     <span>
                       {lang === "ml"
-                        ? "ഔദ്യോഗിക രസീത്"
+                        ? t("ml", "receipt.official")
                         : lang === "en"
-                          ? "OFFICIAL RECEIPT"
-                          : "OFFICIAL RECEIPT / ഔദ്യോഗിക രസീത്"}
+                          ? t("en", "receipt.official")
+                          : `${t("en", "receipt.official")} / ${t("ml", "receipt.official")}`}
                     </span>
                   </>
                 )}
@@ -225,10 +228,10 @@ export function OfficialReceipt({
             <div>
               <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 {lang === "ml"
-                  ? "പേര്"
+                  ? t("ml", "receipt.receivedFrom")
                   : lang === "en"
-                    ? "Received From"
-                    : "Received From / പേര്"}
+                    ? t("en", "receipt.receivedFrom")
+                    : `${t("en", "receipt.receivedFrom")} / ${t("ml", "receipt.receivedFrom")}`}
               </dt>
               <dd className="mt-0.5 font-semibold text-foreground">
                 {receipt.member.nameEn}
@@ -248,10 +251,10 @@ export function OfficialReceipt({
             <div>
               <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 {lang === "ml"
-                  ? "വീട്ടുപേര് & വാർഡ്"
+                  ? t("ml", "receipt.houseWard")
                   : lang === "en"
-                    ? "House & Ward"
-                    : "House & Ward / വീട്ടുപേര്"}
+                    ? t("en", "receipt.houseWard")
+                    : `${t("en", "receipt.houseWard")} / ${t("ml", "receipt.houseWard")}`}
               </dt>
               <dd className="mt-0.5 font-semibold text-foreground">
                 {receipt.member.houseNameEn}
@@ -278,27 +281,29 @@ export function OfficialReceipt({
             <div>
               <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 {lang === "ml"
-                  ? "തീയതി (IST)"
+                  ? t("ml", "receipt.dateIst")
                   : lang === "en"
-                    ? "Receipt Date (IST)"
-                    : "Receipt Date / തീയതി (IST)"}
+                    ? t("en", "receipt.dateIst")
+                    : `${t("en", "receipt.dateIst")} / ${t("ml", "receipt.dateIst")}`}
               </dt>
               <dd className="tabular-nums mt-0.5 font-semibold text-foreground">
-                {formatDateIst(receipt.paidDate, "en")}
+                {formatDateIst(receipt.paidDate, lang === "ml" ? "ml" : "en")}
               </dd>
             </div>
 
             <div>
               <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 {lang === "ml"
-                  ? "പണമടച്ച രീതി"
+                  ? t("ml", "receipt.paymentMode")
                   : lang === "en"
-                    ? "Payment Mode"
-                    : "Payment Mode / രീതി"}
+                    ? t("en", "receipt.paymentMode")
+                    : `${t("en", "receipt.paymentMode")} / ${t("ml", "receipt.paymentMode")}`}
               </dt>
               <dd className="mt-0.5 font-semibold text-foreground">
-                <span>{modeLabel.en}</span>{" "}
-                {lang !== "en" && (
+                <span>
+                  {lang === "ml" ? modeLabel.ml : modeLabel.en}
+                </span>{" "}
+                {lang === "bilingual" && (
                   <span className="lang-ml text-xs font-medium text-muted-foreground">
                     ({modeLabel.ml})
                   </span>
@@ -320,24 +325,24 @@ export function OfficialReceipt({
                   <th className="w-10 px-3 py-2 text-xs font-semibold">#</th>
                   <th className="px-3 py-2 text-xs font-semibold">
                     {lang === "ml"
-                      ? "ഫണ്ട് വിഭാഗം"
+                      ? t("ml", "receipt.fundHead")
                       : lang === "en"
-                        ? "Fund Head"
-                        : "Fund Head / ഫണ്ട്"}
+                        ? t("en", "receipt.fundHead")
+                        : `${t("en", "receipt.fundHead")} / ${t("ml", "receipt.fundHead")}`}
                   </th>
                   <th className="px-3 py-2 text-xs font-semibold">
                     {lang === "ml"
-                      ? "കാലയളവ്"
+                      ? t("ml", "receipt.period")
                       : lang === "en"
-                        ? "Period"
-                        : "Period / മാസം"}
+                        ? t("en", "receipt.period")
+                        : `${t("en", "receipt.period")} / ${t("ml", "receipt.period")}`}
                   </th>
                   <th className="px-3 py-2 text-right text-xs font-semibold">
                     {lang === "ml"
-                      ? "തുക"
+                      ? t("ml", "receipt.amount")
                       : lang === "en"
-                        ? "Amount"
-                        : "Amount / തുക"}
+                        ? t("en", "receipt.amount")
+                        : `${t("en", "receipt.amount")} / ${t("ml", "receipt.amount")}`}
                   </th>
                 </tr>
               </thead>
@@ -386,9 +391,7 @@ export function OfficialReceipt({
                       )}
                     </td>
                     <td className="tabular-nums px-3 py-2.5 text-right font-semibold text-foreground">
-                      {formatInrFromPaise(alloc.allocatedPaise, {
-                        showDecimals: true,
-                      })}
+                      {formatRupeesIn(alloc.allocatedPaise, true)}
                     </td>
                   </tr>
                 ))}
@@ -397,15 +400,13 @@ export function OfficialReceipt({
                 <tr className="border-t-2 border-primary bg-secondary/70 font-bold text-secondary-foreground">
                   <td colSpan={3} className="px-3 py-2.5">
                     {lang === "ml"
-                      ? "ആകെ തുക"
+                      ? t("ml", "receipt.totalReceived")
                       : lang === "en"
-                        ? "Total Received"
-                        : "Total Received / ആകെ തുക"}
+                        ? t("en", "receipt.totalReceived")
+                        : `${t("en", "receipt.totalReceived")} / ${t("ml", "receipt.totalReceived")}`}
                   </td>
                   <td className="tabular-nums px-3 py-2.5 text-right text-base">
-                    {formatInrFromPaise(receipt.totalAmountPaise, {
-                      showDecimals: true,
-                    })}
+                    {formatRupeesIn(receipt.totalAmountPaise, true)}
                   </td>
                 </tr>
               </tfoot>
@@ -416,10 +417,10 @@ export function OfficialReceipt({
           <div className="rounded-lg border border-border border-l-4 border-l-primary bg-muted/40 px-4 py-3">
             <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               {lang === "ml"
-                ? "അക്ഷരത്തിൽ"
+                ? t("ml", "receipt.amountWords")
                 : lang === "en"
-                  ? "Amount in Words"
-                  : "Amount in Words / അക്ഷരത്തിൽ"}
+                  ? t("en", "receipt.amountWords")
+                  : `${t("en", "receipt.amountWords")} / ${t("ml", "receipt.amountWords")}`}
             </p>
             {lang !== "ml" && (
               <p className="mt-1 font-semibold text-foreground">
@@ -438,8 +439,8 @@ export function OfficialReceipt({
             <div>
               <span className="font-semibold text-muted-foreground">
                 {lang === "ml"
-                  ? "ബാക്കി മാസവരി കുടിശ്ശിക:"
-                  : "Remaining Monthly Vari Balance:"}
+                  ? `${t("ml", "receipt.remainingBalance")}:`
+                  : `${t("en", "receipt.remainingBalance")}:`}
               </span>{" "}
               <span
                 className={cn(
@@ -450,9 +451,7 @@ export function OfficialReceipt({
                 )}
               >
                 {receipt.remainingVariBalancePaise > 0
-                  ? formatInrFromPaise(receipt.remainingVariBalancePaise, {
-                      showDecimals: true,
-                    })
+                  ? formatRupeesIn(receipt.remainingVariBalancePaise, true)
                   : "₹0.00 (Up to date)"}
               </span>
             </div>
@@ -466,7 +465,7 @@ export function OfficialReceipt({
             <div className="space-y-1">
               <p>
                 <span className="font-semibold text-foreground">
-                  Collected By:
+                  {t(lang === "ml" ? "ml" : "en", "receipt.collectedBy")}:
                 </span>{" "}
                 {receipt.collector.name}
                 {receipt.collector.collectorCode
@@ -481,8 +480,8 @@ export function OfficialReceipt({
             <div className="min-w-36 text-right">
               <div className="mt-6 border-t border-foreground/60 pt-1 font-semibold text-foreground">
                 {lang === "ml"
-                  ? "അംഗീകൃത ഒപ്പ്"
-                  : "Authorized Signatory"}
+                  ? t("ml", "receipt.authorizedSignatory")
+                  : t("en", "receipt.authorizedSignatory")}
               </div>
             </div>
           </footer>

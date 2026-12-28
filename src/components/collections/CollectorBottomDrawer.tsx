@@ -19,11 +19,13 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { recordReceiptAction } from "@/actions/receipt.actions";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatInrFromPaise, rupeesToPaise } from "@/lib/dates";
+import { rupeesToPaise } from "@/lib/dates";
+import { formatRupeesIn, t } from "@/lib/i18n";
 import {
   buildUpiPayUri,
   formatBillingPeriodLabel,
@@ -111,6 +113,7 @@ export function CollectorBottomDrawer({
   onSuccess,
   onViewReceipt,
 }: CollectorBottomDrawerProps) {
+  const { locale } = usePreferences();
   const [paymentMethod, setPaymentMethod] =
     useState<LedgerPaymentMethod>("CASH");
   const [utrReference, setUtrReference] = useState("");
@@ -153,7 +156,6 @@ export function CollectorBottomDrawer({
     [fundCategories],
   );
 
-  // Build live allocations & exact bigint paise total (server still recomputes!)
   const liveAllocationPreview = useMemo(() => {
     const allocations: Array<{
       fundCategoryCode: string;
@@ -177,7 +179,7 @@ export function CollectorBottomDrawer({
             break;
           }
           if (paiseBig > BigInt(line.remainingPaise)) {
-            parseError = `${line.label} cannot exceed ${formatInrFromPaise(line.remainingPaise)}.`;
+            parseError = `${line.label} cannot exceed ${formatRupeesIn(line.remainingPaise)}.`;
             break;
           }
           totalPaiseBig += paiseBig;
@@ -414,7 +416,7 @@ export function CollectorBottomDrawer({
       toast.success(
         result.data.deduplicated
           ? `Receipt #${result.data.receiptNo ?? "—"} already recorded (deduplicated).`
-          : `Receipt #${result.data.receiptNo ?? "—"} saved for ${formatInrFromPaise(result.data.totalAmountPaise)}.`,
+          : `Receipt #${result.data.receiptNo ?? "—"} saved for ${formatRupeesIn(result.data.totalAmountPaise)}.`,
       );
       onSuccess(result.data);
     } catch {
@@ -459,20 +461,26 @@ export function CollectorBottomDrawer({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 space-y-0.5">
                 <DialogPrimitive.Title className="truncate text-base font-bold text-foreground sm:text-lg">
-                  {savedReceipt ? "Receipt Recorded" : member.nameEn}
+                  {savedReceipt
+                    ? t(locale, "drawer.receiptRecorded")
+                    : locale === "ml" && member.nameMl
+                      ? member.nameMl
+                      : member.nameEn}
                 </DialogPrimitive.Title>
                 <DialogPrimitive.Description
                   id="collector-drawer-desc"
                   className="text-xs text-muted-foreground"
                 >
-                  {member.nameMl && (
+                  {member.nameMl && locale === "en" && (
                     <span className="lang-ml mr-1.5 font-medium text-primary">
                       {member.nameMl}
                     </span>
                   )}
                   <span>
                     {member.houseNameEn}
-                    {member.wardNo ? ` · Ward ${member.wardNo}` : ""}
+                    {member.wardNo
+                      ? ` · ${t(locale, "common.ward")} ${member.wardNo}`
+                      : ""}
                     {member.houseNo ? ` / #${member.houseNo}` : ""}
                   </span>
                 </DialogPrimitive.Description>
@@ -490,7 +498,7 @@ export function CollectorBottomDrawer({
           {/* Scrollable Body */}
           <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
             {savedReceipt ? (
-              <div className="space-y-4">
+              <div className="motion-fade-up space-y-4">
                 <div className="flex items-start gap-3 rounded-xl border border-success/35 bg-success/10 p-4">
                   <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground">
                     <CheckCircle2 className="size-5" aria-hidden="true" />
@@ -498,7 +506,8 @@ export function CollectorBottomDrawer({
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-base font-bold text-foreground tabular-nums">
-                        Receipt #{savedReceipt.receiptNo ?? "—"}
+                        {t(locale, "search.receiptPrefix")} #
+                        {savedReceipt.receiptNo ?? "—"}
                       </p>
                       <Badge variant="secondary" className="tabular-nums">
                         Book {savedReceipt.bookNo} / Page {savedReceipt.pageNo}
@@ -508,10 +517,10 @@ export function CollectorBottomDrawer({
                       )}
                     </div>
                     <p className="text-xl font-bold text-success tabular-nums">
-                      {formatInrFromPaise(savedReceipt.totalAmountPaise)}
+                      {formatRupeesIn(savedReceipt.totalAmountPaise)}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {PAYMENT_METHOD_LABELS[savedReceipt.paymentMethod].en}
+                      {t(locale, `payment.${savedReceipt.paymentMethod}`)}
                       {savedReceipt.utrReference
                         ? ` · Ref: ${savedReceipt.utrReference}`
                         : ""}
@@ -523,7 +532,7 @@ export function CollectorBottomDrawer({
                 {/* Itemized allocations confirmation */}
                 <div className="rounded-lg border border-border bg-muted/40 p-3">
                   <p className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Allocations Saved
+                    {t(locale, "drawer.allocationsSaved")}
                   </p>
                   <ul className="space-y-1.5 text-sm">
                     {savedReceipt.allocations.map((alloc) => (
@@ -538,7 +547,7 @@ export function CollectorBottomDrawer({
                             : ""}
                         </span>
                         <span className="shrink-0 font-semibold text-foreground tabular-nums">
-                          {formatInrFromPaise(alloc.allocatedPaise)}
+                          {formatRupeesIn(alloc.allocatedPaise)}
                         </span>
                       </li>
                     ))}
@@ -559,7 +568,7 @@ export function CollectorBottomDrawer({
                     onClick={handleOpenWhatsApp}
                   >
                     <MessageCircle className="size-4" aria-hidden="true" />
-                    <span>Send on WhatsApp</span>
+                    <span>{t(locale, "drawer.sendWhatsApp")}</span>
                   </Button>
 
                   {(!savedReceipt.hasWhatsAppConsent ||
@@ -592,7 +601,7 @@ export function CollectorBottomDrawer({
                         onClick={() => onViewReceipt(savedReceipt.id)}
                       >
                         <Printer className="size-4" aria-hidden="true" />
-                        <span>View / Print Receipt</span>
+                        <span>{t(locale, "drawer.viewPrint")}</span>
                       </Button>
                     )}
 
@@ -607,7 +616,7 @@ export function CollectorBottomDrawer({
                         rel="noopener noreferrer"
                       >
                         <ExternalLink className="size-4" aria-hidden="true" />
-                        <span>Download Bilingual PDF</span>
+                        <span>{t(locale, "drawer.downloadPdf")}</span>
                       </a>
                     </Button>
                   </div>
@@ -632,7 +641,7 @@ export function CollectorBottomDrawer({
                 {/* 1. Payment Mode 44px Segmented Toggle */}
                 <div className="space-y-2">
                   <Label className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Payment Mode / പണമടവ് രീതി
+                    {t(locale, "drawer.paymentMode")}
                   </Label>
                   <div
                     role="radiogroup"
@@ -662,7 +671,9 @@ export function CollectorBottomDrawer({
                               : "text-foreground hover:bg-card/80",
                           )}
                         >
-                          {PAYMENT_METHOD_LABELS[method].shortEn}
+                          {locale === "ml"
+                            ? t("ml", `payment.${method}`)
+                            : PAYMENT_METHOD_LABELS[method].shortEn}
                         </button>
                       );
                     })}
@@ -705,13 +716,17 @@ export function CollectorBottomDrawer({
                             className="shrink-0"
                           >
                             <QrCode className="size-4" aria-hidden="true" />
-                            <span>{showQr ? "Hide UPI QR" : "Show UPI QR"}</span>
+                            <span>
+                              {showQr
+                                ? t(locale, "drawer.hideQr")
+                                : t(locale, "drawer.showQr")}
+                            </span>
                           </Button>
                         )}
                       </div>
 
                       {paymentMethod === "UPI" && showQr && (
-                        <div className="rounded-xl border border-border bg-muted/50 p-3.5 text-center">
+                        <div className="motion-fade-up rounded-xl border border-border bg-muted/50 p-3.5 text-center">
                           {upiUri ? (
                             <div className="flex flex-col items-center gap-2.5">
                               <div className="rounded-lg bg-white p-2.5 shadow-2xs">
@@ -769,7 +784,7 @@ export function CollectorBottomDrawer({
                                 {liveAllocationPreview.totalPaise > 0 && (
                                   <p className="font-bold text-primary tabular-nums">
                                     Scan to pay{" "}
-                                    {formatInrFromPaise(
+                                    {formatRupeesIn(
                                       liveAllocationPreview.totalPaise,
                                     )}
                                   </p>
@@ -792,7 +807,7 @@ export function CollectorBottomDrawer({
                 {/* 2. V1 Fund Head Pills */}
                 <div className="space-y-2">
                   <Label className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Fund Heads / ഫണ്ട് വിഭാഗങ്ങൾ
+                    {t(locale, "drawer.fundHeads")}
                   </Label>
                   <div className="flex flex-wrap gap-1.5">
                     {fundCategories.map((fund) => {
@@ -811,8 +826,12 @@ export function CollectorBottomDrawer({
                               : "border-border bg-card text-foreground hover:bg-secondary",
                           )}
                         >
-                          {isOn && <Check className="size-3.5" aria-hidden="true" />}
-                          <span>{fund.nameEn}</span>
+                          {isOn && (
+                            <Check className="size-3.5" aria-hidden="true" />
+                          )}
+                          <span>
+                            {locale === "ml" ? fund.nameMl : fund.nameEn}
+                          </span>
                         </button>
                       );
                     })}
@@ -825,14 +844,14 @@ export function CollectorBottomDrawer({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="text-sm font-semibold text-foreground">
-                          {variFund.nameEn}{" "}
+                          {locale === "ml" ? variFund.nameMl : variFund.nameEn}{" "}
                           <span className="lang-ml text-xs font-medium text-primary">
-                            ({variFund.nameMl})
+                            ({locale === "ml" ? variFund.nameEn : variFund.nameMl})
                           </span>
                         </p>
                         <p className="text-xs text-muted-foreground tabular-nums">
-                          Monthly rate:{" "}
-                          {formatInrFromPaise(member.currentMonthlyPaise)}
+                          {t(locale, "drawer.monthlyRate")}:{" "}
+                          {formatRupeesIn(member.currentMonthlyPaise)}
                         </p>
                       </div>
 
@@ -884,16 +903,21 @@ export function CollectorBottomDrawer({
                                     {line.label}
                                   </span>
                                   {line.isAdvance && (
-                                    <Badge variant="info">Advance</Badge>
+                                    <Badge variant="info">
+                                      {t(locale, "drawer.advance")}
+                                    </Badge>
                                   )}
                                   {line.paidPaise > 0 && (
-                                    <Badge variant="warning">Partial</Badge>
+                                    <Badge variant="warning">
+                                      {t(locale, "drawer.partial")}
+                                    </Badge>
                                   )}
                                 </div>
                                 <p className="text-xs text-muted-foreground tabular-nums">
-                                  Due {formatInrFromPaise(line.remainingPaise)}
+                                  {t(locale, "drawer.due")}{" "}
+                                  {formatRupeesIn(line.remainingPaise)}
                                   {line.paidPaise > 0
-                                    ? ` (${formatInrFromPaise(line.paidPaise)} paid)`
+                                    ? ` (${formatRupeesIn(line.paidPaise)} paid)`
                                     : ""}
                                 </p>
                               </div>
@@ -932,7 +956,7 @@ export function CollectorBottomDrawer({
                 {nonVariFunds.some((f) => activeFunds[f.code]) && (
                   <div className="space-y-2.5 rounded-xl border border-border bg-muted/35 p-3">
                     <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                      Additional Fund Contributions
+                      {t(locale, "drawer.additionalFunds")}
                     </p>
                     <div className="space-y-2">
                       {nonVariFunds
@@ -947,10 +971,10 @@ export function CollectorBottomDrawer({
                                 htmlFor={`fund-${fund.code}`}
                                 className="text-sm font-semibold"
                               >
-                                {fund.nameEn}
+                                {locale === "ml" ? fund.nameMl : fund.nameEn}
                               </Label>
                               <p className="lang-ml text-xs text-muted-foreground">
-                                {fund.nameMl}
+                                {locale === "ml" ? fund.nameEn : fund.nameMl}
                               </p>
                             </div>
                             <div className="flex w-28 shrink-0 items-center gap-1">
@@ -987,7 +1011,7 @@ export function CollectorBottomDrawer({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
                     <Label htmlFor="drawer-paid-date" className="text-xs">
-                      Collection Date (IST)
+                      {t(locale, "drawer.collectionDate")}
                     </Label>
                     <Input
                       id="drawer-paid-date"
@@ -1003,7 +1027,7 @@ export function CollectorBottomDrawer({
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="drawer-remarks" className="text-xs">
-                      Remarks (optional)
+                      {t(locale, "drawer.remarks")}
                     </Label>
                     <Input
                       id="drawer-remarks"
@@ -1023,7 +1047,7 @@ export function CollectorBottomDrawer({
           </div>
 
           {/* Sticky 48px Bottom CTA Footer */}
-          <div className="shrink-0 border-t border-border bg-card px-4 py-3 sm:px-5">
+          <div className="shrink-0 border-t border-border bg-card px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5 sm:pb-3">
             {savedReceipt ? (
               <Button
                 type="button"
@@ -1032,20 +1056,21 @@ export function CollectorBottomDrawer({
                 className="min-h-12 w-full"
                 onClick={() => onOpenChange(false)}
               >
-                Done
+                {t(locale, "common.done")}
               </Button>
             ) : (
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">
-                    Total ({liveAllocationPreview.allocations.length}{" "}
+                    {t(locale, "drawer.total")} (
+                    {liveAllocationPreview.allocations.length}{" "}
                     {liveAllocationPreview.allocations.length === 1
                       ? "item"
                       : "items"}
                     )
                   </span>
                   <span className="text-lg font-bold text-foreground tabular-nums">
-                    {formatInrFromPaise(liveAllocationPreview.totalPaise)}
+                    {formatRupeesIn(liveAllocationPreview.totalPaise)}
                   </span>
                 </div>
                 <Button
@@ -1066,13 +1091,16 @@ export function CollectorBottomDrawer({
                         className="size-4 animate-spin"
                         aria-hidden="true"
                       />
-                      <span>Recording Receipt…</span>
+                      <span>{t(locale, "drawer.recording")}</span>
                     </>
                   ) : (
                     <span>
-                      Confirm{" "}
-                      {formatInrFromPaise(liveAllocationPreview.totalPaise)} (
-                      {PAYMENT_METHOD_LABELS[paymentMethod].shortEn})
+                      {t(locale, "drawer.confirm")}{" "}
+                      {formatRupeesIn(liveAllocationPreview.totalPaise)} (
+                      {locale === "ml"
+                        ? t("ml", `payment.${paymentMethod}`)
+                        : PAYMENT_METHOD_LABELS[paymentMethod].shortEn}
+                      )
                     </span>
                   )}
                 </Button>

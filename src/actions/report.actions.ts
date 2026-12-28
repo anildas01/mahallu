@@ -406,6 +406,18 @@ export async function getReceiptForOfficialViewAction(
         authResult.requestId,
       );
     }
+    if (
+      authResult.actor.role === "COLLECTOR" &&
+      (receipt.collectorId ?? receipt.collector.id) !==
+        authResult.actor.userId
+    ) {
+      return err(
+        "FORBIDDEN",
+        "Collectors can only view receipts they collected.",
+        undefined,
+        authResult.requestId,
+      );
+    }
     return ok(receipt, authResult.requestId);
   } catch {
     return err(

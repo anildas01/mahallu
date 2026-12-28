@@ -25,6 +25,7 @@ import {
 } from "@/actions/receipt.actions";
 import { BatchCollectionDialog } from "@/components/collections/BatchCollectionDialog";
 import { CollectorBottomDrawer } from "@/components/collections/CollectorBottomDrawer";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,7 +61,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDateIst, formatInrFromPaise } from "@/lib/dates";
+import { formatDateIst } from "@/lib/dates";
+import { formatRupeesIn, t } from "@/lib/i18n";
 import {
   formatBillingPeriodLabel,
   LEDGER_PAYMENT_METHODS,
@@ -112,6 +114,7 @@ export function CollectionsClient({
   initialPending,
   initialReceipts,
 }: CollectionsClientProps) {
+  const { locale } = usePreferences();
   const [activeTab, setActiveTab] = useState<CollectionsTab>(
     canCollect ? "collect" : "register",
   );
@@ -183,6 +186,7 @@ export function CollectionsClient({
 
   const firstPendingMount = useRef(true);
   const firstReceiptsMount = useRef(true);
+  const openedDeepLinkRef = useRef(false);
 
   const fetchPending = useCallback(
     async (page: number, query: string, ward: string, pendingOnly: boolean) => {
@@ -249,6 +253,48 @@ export function CollectionsClient({
     [],
   );
 
+  const handleOpenReceiptDetail = useCallback(async (receiptId: number) => {
+    setDetailOpen(true);
+    setDetailLoading(true);
+    setReceiptDetail(null);
+    try {
+      const res = await getReceiptDetailAction(receiptId);
+      if (!res.ok) {
+        toast.error(res.error.message);
+        setDetailOpen(false);
+        return;
+      }
+      setReceiptDetail(res.data);
+    } catch {
+      toast.error("Unable to load receipt detail.");
+      setDetailOpen(false);
+    } finally {
+      setDetailLoading(false);
+    }
+  }, []);
+
+  // Support deep link `/collections?receiptId=<id>` from Cmd+K Global Search
+  useEffect(() => {
+    if (openedDeepLinkRef.current) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const rawId = params.get("receiptId");
+    if (!rawId) {
+      return;
+    }
+    const parsedId = Number(rawId);
+    if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+      return;
+    }
+    openedDeepLinkRef.current = true;
+    const timer = window.setTimeout(() => {
+      setActiveTab("register");
+      void handleOpenReceiptDetail(parsedId);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [handleOpenReceiptDetail]);
+
   // 300ms debounced member search/filter
   useEffect(() => {
     if (firstPendingMount.current) {
@@ -293,26 +339,6 @@ export function CollectionsClient({
     setDrawerOpen(true);
   }
 
-  async function handleOpenReceiptDetail(receiptId: number) {
-    setDetailOpen(true);
-    setDetailLoading(true);
-    setReceiptDetail(null);
-    try {
-      const res = await getReceiptDetailAction(receiptId);
-      if (!res.ok) {
-        toast.error(res.error.message);
-        setDetailOpen(false);
-        return;
-      }
-      setReceiptDetail(res.data);
-    } catch {
-      toast.error("Unable to load receipt detail.");
-      setDetailOpen(false);
-    } finally {
-      setDetailLoading(false);
-    }
-  }
-
   async function handleConfirmVoid() {
     if (!voidTarget || voidSubmitting) {
       return;
@@ -353,19 +379,20 @@ export function CollectionsClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="motion-fade-up space-y-6">
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Collections &amp; Receipts
+            {t(locale, "collections.title")}
           </h1>
           <p className="lang-ml text-base font-medium text-primary">
-            വരി പിരിവും രസീത് രജിസ്റ്ററും
+            {locale === "ml"
+              ? t("en", "collections.title")
+              : t("ml", "collections.title")}
           </p>
           <p className="text-sm text-muted-foreground">
-            Record immutable receipts with sequential numbering, partial
-            Cash/UPI installments, and DPDP-safe WhatsApp confirmations.
+            {t(locale, "collections.subtitle")}
           </p>
         </div>
 
@@ -377,7 +404,7 @@ export function CollectionsClient({
             className="w-full sm:w-auto"
           >
             <Layers className="size-4" aria-hidden="true" />
-            <span>Friday Batch Mode</span>
+            <span>{t(locale, "collections.batchMode")}</span>
           </Button>
         )}
       </div>
@@ -397,7 +424,9 @@ export function CollectionsClient({
             onClick={() => setActiveTab("collect")}
           >
             <HandCoins className="size-4" aria-hidden="true" />
-            <span>Collect Dues ({pendingTotal})</span>
+            <span>
+              {t(locale, "collections.tabCollect")} ({pendingTotal})
+            </span>
           </Button>
         )}
         <Button
@@ -408,7 +437,9 @@ export function CollectionsClient({
           onClick={() => setActiveTab("register")}
         >
           <ReceiptText className="size-4" aria-hidden="true" />
-          <span>Receipt Register ({receiptTotal})</span>
+          <span>
+            {t(locale, "collections.tabRegister")} ({receiptTotal})
+          </span>
         </Button>
       </div>
 
@@ -435,7 +466,7 @@ export function CollectionsClient({
                 <Input
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
-                  placeholder="Search member, house name, house #, or code..."
+                  placeholder={t(locale, "collections.searchMembers")}
                   aria-label="Search households for collection"
                   className="pl-9"
                 />
@@ -443,13 +474,15 @@ export function CollectionsClient({
 
               <Select value={wardFilter} onValueChange={setWardFilter}>
                 <SelectTrigger aria-label="Filter by ward">
-                  <SelectValue placeholder="All Wards" />
+                  <SelectValue placeholder={t(locale, "common.allWards")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All Wards</SelectItem>
+                  <SelectItem value="ALL">
+                    {t(locale, "common.allWards")}
+                  </SelectItem>
                   {wards.map((ward) => (
                     <SelectItem key={ward} value={ward}>
-                      Ward {ward}
+                      {t(locale, "common.ward")} {ward}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -461,7 +494,9 @@ export function CollectionsClient({
                   onCheckedChange={setOnlyPending}
                   aria-label="Show only members with pending dues"
                 />
-                <span className="whitespace-nowrap">Pending only</span>
+                <span className="whitespace-nowrap">
+                  {t(locale, "collections.pendingOnly")}
+                </span>
               </label>
             </div>
 
@@ -471,7 +506,7 @@ export function CollectionsClient({
                   className="mr-2 size-4 animate-spin text-primary"
                   aria-hidden="true"
                 />
-                <span>Loading households…</span>
+                <span>{t(locale, "common.loading")}</span>
               </div>
             ) : pendingItems.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">
@@ -484,14 +519,14 @@ export function CollectionsClient({
                   {pendingItems.map((m) => (
                     <div
                       key={m.memberId}
-                      className="rounded-xl border border-border bg-card p-3.5 shadow-2xs"
+                      className="motion-card rounded-xl border border-border bg-card p-3.5 shadow-2xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 space-y-0.5">
                           <p className="truncate text-sm font-bold text-foreground">
-                            {m.nameEn}
+                            {locale === "ml" && m.nameMl ? m.nameMl : m.nameEn}
                           </p>
-                          {m.nameMl && (
+                          {m.nameMl && locale === "en" && (
                             <p className="lang-ml truncate text-xs text-primary">
                               {m.nameMl}
                             </p>
@@ -507,21 +542,23 @@ export function CollectionsClient({
                           {m.totalPendingPaise > 0 ? (
                             <>
                               <p className="text-sm font-bold text-destructive tabular-nums">
-                                {formatInrFromPaise(m.totalPendingPaise)}
+                                {formatRupeesIn(m.totalPendingPaise)}
                               </p>
                               <p className="text-[11px] text-muted-foreground tabular-nums">
                                 {m.pendingMonths.length} mo due
                               </p>
                             </>
                           ) : (
-                            <Badge variant="success">Settled</Badge>
+                            <Badge variant="success">
+                              {t(locale, "collections.settled")}
+                            </Badge>
                           )}
                         </div>
                       </div>
 
                       <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-2.5">
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          Vari: {formatInrFromPaise(m.currentMonthlyPaise)}/mo
+                        <span className="truncate text-xs text-muted-foreground tabular-nums">
+                          Vari: {formatRupeesIn(m.currentMonthlyPaise)}/mo
                           {m.maskedPhone ? ` · ${m.maskedPhone}` : ""}
                         </span>
                         <Button
@@ -530,7 +567,7 @@ export function CollectionsClient({
                           onClick={() => openDrawerForMember(m)}
                         >
                           <HandCoins className="size-4" aria-hidden="true" />
-                          <span>Collect</span>
+                          <span>{t(locale, "nav.collect")}</span>
                         </Button>
                       </div>
                     </div>
@@ -538,7 +575,7 @@ export function CollectionsClient({
                 </div>
 
                 {/* Desktop Table */}
-                <div className="hidden md:block">
+                <div className="hidden overflow-x-auto md:block">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -556,7 +593,9 @@ export function CollectionsClient({
                           <TableCell>
                             <div className="flex flex-col">
                               <span className="font-semibold text-foreground">
-                                {m.nameEn}
+                                {locale === "ml" && m.nameMl
+                                  ? m.nameMl
+                                  : m.nameEn}
                                 {m.memberCode && (
                                   <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">
                                     ({m.memberCode})
@@ -570,17 +609,19 @@ export function CollectionsClient({
                             </div>
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground tabular-nums">
-                            {m.wardNo ? `Ward ${m.wardNo}` : "—"}
+                            {m.wardNo
+                              ? `${t(locale, "common.ward")} ${m.wardNo}`
+                              : "—"}
                             {m.houseNo ? ` / #${m.houseNo}` : ""}
                           </TableCell>
                           <TableCell className="font-medium tabular-nums">
-                            {formatInrFromPaise(m.currentMonthlyPaise)}
+                            {formatRupeesIn(m.currentMonthlyPaise)}
                           </TableCell>
                           <TableCell>
                             {m.totalPendingPaise > 0 ? (
                               <div className="flex flex-col">
                                 <span className="font-bold text-destructive tabular-nums">
-                                  {formatInrFromPaise(m.totalPendingPaise)}
+                                  {formatRupeesIn(m.totalPendingPaise)}
                                 </span>
                                 <span className="text-xs text-muted-foreground tabular-nums">
                                   {m.pendingMonths.length} month
@@ -588,7 +629,9 @@ export function CollectionsClient({
                                 </span>
                               </div>
                             ) : (
-                              <Badge variant="success">Up to date</Badge>
+                              <Badge variant="success">
+                                {t(locale, "collections.upToDate")}
+                              </Badge>
                             )}
                           </TableCell>
                           <TableCell>
@@ -605,7 +648,7 @@ export function CollectionsClient({
                               onClick={() => openDrawerForMember(m)}
                             >
                               <HandCoins className="size-4" aria-hidden="true" />
-                              <span>Collect</span>
+                              <span>{t(locale, "nav.collect")}</span>
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -615,9 +658,10 @@ export function CollectionsClient({
                 </div>
 
                 {/* Pagination */}
-                <div className="flex items-center justify-between pt-2 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-sm">
                   <span className="text-muted-foreground tabular-nums">
-                    Page {pendingPage} of {pendingTotalPages} ({pendingTotal}{" "}
+                    {t(locale, "common.page")} {pendingPage}{" "}
+                    {t(locale, "common.of")} {pendingTotalPages} ({pendingTotal}{" "}
                     active)
                   </span>
                   <div className="flex items-center gap-2">
@@ -636,7 +680,7 @@ export function CollectionsClient({
                       }
                     >
                       <ChevronLeft className="size-4" aria-hidden="true" />
-                      <span>Prev</span>
+                      <span>{t(locale, "common.prev")}</span>
                     </Button>
                     <Button
                       type="button"
@@ -654,7 +698,7 @@ export function CollectionsClient({
                         )
                       }
                     >
-                      <span>Next</span>
+                      <span>{t(locale, "common.next")}</span>
                       <ChevronRight className="size-4" aria-hidden="true" />
                     </Button>
                   </div>
@@ -697,7 +741,7 @@ export function CollectionsClient({
                 <Input
                   value={receiptQuery}
                   onChange={(e) => setReceiptQuery(e.target.value)}
-                  placeholder="Receipt #, member, UTR..."
+                  placeholder={t(locale, "collections.searchReceipts")}
                   aria-label="Search receipts"
                   className="pl-9"
                 />
@@ -705,12 +749,18 @@ export function CollectionsClient({
 
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger aria-label="Filter by receipt status">
-                  <SelectValue placeholder="All Status" />
+                  <SelectValue placeholder={t(locale, "members.allStatuses")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All Statuses</SelectItem>
-                  <SelectItem value="POSTED">Posted</SelectItem>
-                  <SelectItem value="VOIDED">Voided</SelectItem>
+                  <SelectItem value="ALL">
+                    {t(locale, "members.allStatuses")}
+                  </SelectItem>
+                  <SelectItem value="POSTED">
+                    {t(locale, "collections.posted")}
+                  </SelectItem>
+                  <SelectItem value="VOIDED">
+                    {t(locale, "collections.voided")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
 
@@ -722,7 +772,7 @@ export function CollectionsClient({
                   <SelectItem value="ALL">All Payment Modes</SelectItem>
                   {LEDGER_PAYMENT_METHODS.map((m) => (
                     <SelectItem key={m} value={m}>
-                      {PAYMENT_METHOD_LABELS[m].en}
+                      {t(locale, `payment.${m}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -751,7 +801,7 @@ export function CollectionsClient({
                   className="mr-2 size-4 animate-spin text-primary"
                   aria-hidden="true"
                 />
-                <span>Loading receipts…</span>
+                <span>{t(locale, "common.loading")}</span>
               </div>
             ) : receiptItems.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">
@@ -759,130 +809,145 @@ export function CollectionsClient({
               </p>
             ) : (
               <>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Receipt #</TableHead>
-                      <TableHead>Date (IST)</TableHead>
-                      <TableHead>Member &amp; House</TableHead>
-                      <TableHead>Allocations</TableHead>
-                      <TableHead>Mode</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {receiptItems.map((r) => (
-                      <TableRow key={r.id}>
-                        <TableCell className="tabular-nums">
-                          <div className="flex flex-col">
-                            <span className="font-bold text-foreground">
-                              #{r.receiptNo ?? "—"}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              Bk {r.bookNo} / Pg {r.pageNo}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-sm tabular-nums">
-                          {formatDateIst(r.paidDate, "en")}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <span className="font-semibold text-foreground">
-                              {r.memberNameEn}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              {r.houseNameEn} · By {r.collectorName}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {r.allocations.slice(0, 3).map((a) => (
-                              <Badge key={a.id} variant="outline">
-                                {a.fundNameEn}
-                                {a.billingYear && a.billingMonth
-                                  ? ` ${formatBillingPeriodLabel(a.billingYear, a.billingMonth)}`
-                                  : ""}
-                              </Badge>
-                            ))}
-                            {r.allocations.length > 3 && (
-                              <Badge variant="secondary">
-                                +{r.allocations.length - 3} more
-                              </Badge>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <span className="text-sm font-medium">
-                              {PAYMENT_METHOD_LABELS[r.paymentMethod].shortEn}
-                            </span>
-                            {r.utrReference && (
-                              <span className="max-w-28 truncate text-xs text-muted-foreground tabular-nums">
-                                {r.utrReference}
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Receipt #</TableHead>
+                        <TableHead>Date (IST)</TableHead>
+                        <TableHead>Member &amp; House</TableHead>
+                        <TableHead>Allocations</TableHead>
+                        <TableHead>{t(locale, "dashboard.mode")}</TableHead>
+                        <TableHead className="text-right">
+                          {t(locale, "receipt.amount")}
+                        </TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {receiptItems.map((r) => (
+                        <TableRow key={r.id}>
+                          <TableCell className="tabular-nums">
+                            <div className="flex flex-col">
+                              <span className="font-bold text-foreground">
+                                #{r.receiptNo ?? "—"}
                               </span>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right font-bold tabular-nums">
-                          <span
-                            className={
-                              r.status === "VOIDED"
-                                ? "text-muted-foreground line-through"
-                                : "text-foreground"
-                            }
-                          >
-                            {formatInrFromPaise(r.totalAmountPaise)}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          {r.status === "POSTED" ? (
-                            <Badge variant="success">Posted</Badge>
-                          ) : (
-                            <Badge variant="destructive">Voided</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="inline-flex items-center justify-end gap-1.5">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => void handleOpenReceiptDetail(r.id)}
+                              <span className="text-xs text-muted-foreground">
+                                Bk {r.bookNo} / Pg {r.pageNo}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-sm tabular-nums">
+                            {formatDateIst(r.paidDate, locale)}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col">
+                              <span className="font-semibold text-foreground">
+                                {r.memberNameEn}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {r.houseNameEn} · By {r.collectorName}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              {r.allocations.slice(0, 3).map((a) => (
+                                <Badge key={a.id} variant="outline">
+                                  {a.fundNameEn}
+                                  {a.billingYear && a.billingMonth
+                                    ? ` ${formatBillingPeriodLabel(a.billingYear, a.billingMonth)}`
+                                    : ""}
+                                </Badge>
+                              ))}
+                              {r.allocations.length > 3 && (
+                                <Badge variant="secondary">
+                                  +{r.allocations.length - 3} more
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col">
+                              <span className="text-sm font-medium">
+                                {locale === "ml"
+                                  ? t("ml", `payment.${r.paymentMethod}`)
+                                  : PAYMENT_METHOD_LABELS[r.paymentMethod]
+                                      .shortEn}
+                              </span>
+                              {r.utrReference && (
+                                <span className="max-w-28 truncate text-xs text-muted-foreground tabular-nums">
+                                  {r.utrReference}
+                                </span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right font-bold tabular-nums">
+                            <span
+                              className={
+                                r.status === "VOIDED"
+                                  ? "text-muted-foreground line-through"
+                                  : "text-foreground"
+                              }
                             >
-                              <Printer className="size-3.5" aria-hidden="true" />
-                              <span>Reprint</span>
-                            </Button>
-
-                            {canVoid && r.status === "POSTED" && (
+                              {formatRupeesIn(r.totalAmountPaise)}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            {r.status === "POSTED" ? (
+                              <Badge variant="success">
+                                {t(locale, "collections.posted")}
+                              </Badge>
+                            ) : (
+                              <Badge variant="destructive">
+                                {t(locale, "collections.voided")}
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="inline-flex items-center justify-end gap-1.5">
                               <Button
                                 type="button"
-                                variant="destructive"
+                                variant="outline"
                                 size="sm"
-                                onClick={() => {
-                                  setVoidTarget(r);
-                                  setVoidReason("");
-                                  setVoidError(null);
-                                }}
+                                onClick={() => void handleOpenReceiptDetail(r.id)}
                               >
-                                <Ban className="size-3.5" aria-hidden="true" />
-                                <span>Void</span>
+                                <Printer
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>{t(locale, "collections.reprint")}</span>
                               </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+
+                              {canVoid && r.status === "POSTED" && (
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  size="sm"
+                                  onClick={() => {
+                                    setVoidTarget(r);
+                                    setVoidReason("");
+                                    setVoidError(null);
+                                  }}
+                                >
+                                  <Ban className="size-3.5" aria-hidden="true" />
+                                  <span>{t(locale, "collections.void")}</span>
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
 
                 {/* Pagination */}
-                <div className="flex items-center justify-between pt-2 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-sm">
                   <span className="text-muted-foreground tabular-nums">
-                    Page {receiptPage} of {receiptTotalPages} ({receiptTotal}{" "}
+                    {t(locale, "common.page")} {receiptPage}{" "}
+                    {t(locale, "common.of")} {receiptTotalPages} ({receiptTotal}{" "}
                     receipts)
                   </span>
                   <div className="flex items-center gap-2">
@@ -903,7 +968,7 @@ export function CollectionsClient({
                       }
                     >
                       <ChevronLeft className="size-4" aria-hidden="true" />
-                      <span>Prev</span>
+                      <span>{t(locale, "common.prev")}</span>
                     </Button>
                     <Button
                       type="button"
@@ -923,7 +988,7 @@ export function CollectionsClient({
                         )
                       }
                     >
-                      <span>Next</span>
+                      <span>{t(locale, "common.next")}</span>
                       <ChevronRight className="size-4" aria-hidden="true" />
                     </Button>
                   </div>
@@ -1004,7 +1069,7 @@ export function CollectionsClient({
                 className="mr-2 size-4 animate-spin text-primary"
                 aria-hidden="true"
               />
-              <span>Loading receipt details…</span>
+              <span>{t(locale, "common.loading")}</span>
             </div>
           ) : (
             <div className="space-y-4">
@@ -1040,7 +1105,7 @@ export function CollectionsClient({
                   <div className="text-right">
                     <span className="text-muted-foreground">Date (IST):</span>{" "}
                     <strong className="tabular-nums">
-                      {formatDateIst(receiptDetail.paidDate, "en")}
+                      {formatDateIst(receiptDetail.paidDate, locale)}
                     </strong>
                   </div>
                   <div className="col-span-2">
@@ -1068,12 +1133,14 @@ export function CollectionsClient({
               </div>
 
               {/* Allocations Table */}
-              <div className="rounded-lg border border-border">
+              <div className="overflow-x-auto rounded-lg border border-border">
                 <table className="w-full text-sm">
                   <thead className="bg-muted/60 text-xs text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left">Fund / Period</th>
-                      <th className="px-3 py-2 text-right">Amount</th>
+                      <th className="px-3 py-2 text-right">
+                        {t(locale, "receipt.amount")}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -1098,16 +1165,18 @@ export function CollectionsClient({
                           )}
                         </td>
                         <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                          {formatInrFromPaise(a.allocatedPaise)}
+                          {formatRupeesIn(a.allocatedPaise)}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot className="border-t border-border bg-secondary/50 font-bold">
                     <tr>
-                      <td className="px-3 py-2.5">Total Paid</td>
+                      <td className="px-3 py-2.5">
+                        {t(locale, "receipt.totalReceived")}
+                      </td>
                       <td className="px-3 py-2.5 text-right text-primary tabular-nums">
-                        {formatInrFromPaise(receiptDetail.totalAmountPaise)}
+                        {formatRupeesIn(receiptDetail.totalAmountPaise)}
                       </td>
                     </tr>
                   </tfoot>
@@ -1116,9 +1185,9 @@ export function CollectionsClient({
 
               <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                 <div>
-                  Mode:{" "}
+                  {t(locale, "dashboard.mode")}:{" "}
                   <strong className="text-foreground">
-                    {PAYMENT_METHOD_LABELS[receiptDetail.paymentMethod].en}
+                    {t(locale, `payment.${receiptDetail.paymentMethod}`)}
                   </strong>
                   {receiptDetail.utrReference
                     ? ` (${receiptDetail.utrReference})`
@@ -1131,11 +1200,9 @@ export function CollectionsClient({
                   </strong>
                 </div>
                 <div className="col-span-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-foreground tabular-nums">
-                  Current Remaining Monthly Vari Balance:{" "}
+                  {t(locale, "receipt.remainingBalance")}:{" "}
                   <strong>
-                    {formatInrFromPaise(
-                      receiptDetail.remainingVariBalancePaise,
-                    )}
+                    {formatRupeesIn(receiptDetail.remainingVariBalancePaise)}
                   </strong>{" "}
                   ({receiptDetail.remainingVariPendingMonths} pending month
                   {receiptDetail.remainingVariPendingMonths === 1 ? "" : "s"})
@@ -1173,7 +1240,7 @@ export function CollectionsClient({
                   <MessageCircle className="size-4" aria-hidden="true" />
                   <span>
                     {receiptDetail.hasWhatsAppConsent
-                      ? "Send WhatsApp"
+                      ? t(locale, "drawer.sendWhatsApp")
                       : "WhatsApp (No Consent)"}
                   </span>
                 </Button>
@@ -1185,7 +1252,7 @@ export function CollectionsClient({
                     rel="noopener noreferrer"
                   >
                     <ExternalLink className="size-4" aria-hidden="true" />
-                    <span>Print / Download PDF</span>
+                    <span>{t(locale, "receipt.downloadPdf")}</span>
                   </a>
                 </Button>
               </DialogFooter>
@@ -1255,7 +1322,7 @@ export function CollectionsClient({
               disabled={voidSubmitting}
               onClick={() => setVoidTarget(null)}
             >
-              Cancel
+              {t(locale, "common.cancel")}
             </Button>
             <Button
               type="button"

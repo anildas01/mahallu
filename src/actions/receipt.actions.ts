@@ -23,6 +23,7 @@ import {
   buildSafeWhatsAppReceiptUrl,
   deriveDeterministicBatchItemUuid,
   formatBillingPeriodLabel,
+  getReceiptDetailSchema,
   listPendingForCollectionSchema,
   listReceiptsSchema,
   recordBatchReceiptsSchema,
@@ -1344,14 +1345,17 @@ export async function getReceiptDetailAction(
     return authResult;
   }
 
-  if (!Number.isInteger(receiptId) || receiptId <= 0) {
+  const parsed = getReceiptDetailSchema.safeParse({ receiptId });
+  if (!parsed.success) {
     return err(
       "VALIDATION_ERROR",
       "Valid receipt ID is required.",
-      { receiptId: ["Receipt ID must be a positive integer."] },
+      formatZodFieldErrors(parsed.error),
       authResult.requestId,
     );
   }
+
+  const validReceiptId = parsed.data.receiptId;
 
   try {
     const headerRows = await db
@@ -1393,7 +1397,7 @@ export async function getReceiptDetailAction(
       .innerJoin(members, eq(receipts.memberId, members.id))
       .innerJoin(households, eq(members.householdId, households.id))
       .innerJoin(users, eq(receipts.collectedBy, users.id))
-      .where(eq(receipts.id, receiptId))
+      .where(eq(receipts.id, validReceiptId))
       .limit(1);
 
     const header = headerRows[0];
@@ -1401,6 +1405,18 @@ export async function getReceiptDetailAction(
       return err(
         "NOT_FOUND",
         "Receipt not found.",
+        undefined,
+        authResult.requestId,
+      );
+    }
+
+    if (
+      authResult.actor.role === "COLLECTOR" &&
+      header.collectedBy !== authResult.actor.userId
+    ) {
+      return err(
+        "FORBIDDEN",
+        "Collectors can only view receipts they collected.",
         undefined,
         authResult.requestId,
       );

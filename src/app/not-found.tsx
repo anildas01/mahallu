@@ -1,40 +1,35 @@
 import Link from "next/link";
-import { ArrowLeft, FileQuestion } from "lucide-react";
+import { Compass, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
-export default function NotFound() {
+export default function RootNotFound() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-lg items-center justify-center px-4 py-12">
-      <Card className="w-full">
-        <CardHeader>
-          <div className="mb-2 inline-flex size-11 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-            <FileQuestion className="size-5" aria-hidden="true" />
-          </div>
-          <CardTitle className="text-xl">Page not found</CardTitle>
-          <CardDescription>
-            The requested Mahallu Fund ledger or committee page does not exist
-            or has moved.
-          </CardDescription>
-        </CardHeader>
-        <CardFooter className="flex flex-wrap gap-3">
-          <Button asChild>
-            <Link href="/">
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              Back to home
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="/login">Committee sign in</Link>
-          </Button>
-        </CardFooter>
-      </Card>
+    <main className="motion-fade-up flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-12 text-center">
+      <div className="w-full max-w-md space-y-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
+        <span className="mx-auto inline-flex size-12 items-center justify-center rounded-full bg-secondary text-primary">
+          <Compass className="size-6" aria-hidden="true" />
+        </span>
+
+        <div className="space-y-1.5">
+          <p className="text-xs font-bold tracking-widest text-primary uppercase tabular-nums">
+            404
+          </p>
+          <h1 className="text-xl font-bold text-foreground">Page Not Found</h1>
+          <p className="lang-ml text-sm font-medium text-primary">
+            പേജ് കണ്ടെത്താനായില്ല
+          </p>
+          <p className="text-sm text-muted-foreground">
+            The page you requested does not exist or has been moved.
+          </p>
+        </div>
+
+        <Button asChild className="min-h-11">
+          <Link href="/dashboard">
+            <Home className="size-4" aria-hidden="true" />
+            <span>Go to Dashboard / ഡാഷ്‌ബോർഡ്</span>
+          </Link>
+        </Button>
+      </div>
     </main>
   );
 }

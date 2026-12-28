@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { recordBatchReceiptsAction } from "@/actions/receipt.actions";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,7 +30,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatInrFromPaise, rupeesToPaise } from "@/lib/dates";
+import { rupeesToPaise } from "@/lib/dates";
+import { formatRupeesIn, t } from "@/lib/i18n";
 import {
   formatBillingPeriodLabel,
   LEDGER_PAYMENT_METHODS,
@@ -114,6 +116,7 @@ export function BatchCollectionDialog({
   currentIstDate,
   onBatchCommitted,
 }: BatchCollectionDialogProps) {
+  const { locale } = usePreferences();
   const [paidDate, setPaidDate] = useState(currentIstDate);
   const [selectedMemberId, setSelectedMemberId] = useState<string>(
     members[0] ? String(members[0].memberId) : "",
@@ -281,7 +284,7 @@ export function BatchCollectionDialog({
 
       setBatchResult(result.data);
       toast.success(
-        `Committed ${result.data.count} receipts (${formatInrFromPaise(result.data.grandTotalPaise)}).`,
+        `Committed ${result.data.count} receipts (${formatRupeesIn(result.data.grandTotalPaise)}).`,
       );
       onBatchCommitted(result.data);
     } catch {
@@ -307,17 +310,13 @@ export function BatchCollectionDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Layers className="size-5 text-primary" aria-hidden="true" />
-            <span>Friday / Committee Batch Collection</span>
+            <span>{t(locale, "batch.title")}</span>
           </DialogTitle>
-          <DialogDescription>
-            Rapidly record up to {MAX_BATCH_ROWS} household receipts in one
-            atomic transaction with sequential receipt numbers and live Cash vs
-            UPI totals.
-          </DialogDescription>
+          <DialogDescription>{t(locale, "batch.subtitle")}</DialogDescription>
         </DialogHeader>
 
         {batchResult ? (
-          <div className="space-y-4">
+          <div className="motion-fade-up space-y-4">
             <div className="flex items-start gap-3 rounded-xl border border-success/35 bg-success/10 p-4">
               <CheckCircle2
                 className="mt-0.5 size-6 shrink-0 text-success"
@@ -342,29 +341,37 @@ export function BatchCollectionDialog({
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               <div className="rounded-lg border border-border bg-muted/40 p-3">
-                <p className="text-xs text-muted-foreground">Cash Total</p>
+                <p className="text-xs text-muted-foreground">
+                  {t(locale, "batch.cashTotal")}
+                </p>
                 <p className="text-base font-bold text-foreground tabular-nums">
-                  {formatInrFromPaise(batchResult.cashTotalPaise)}
+                  {formatRupeesIn(batchResult.cashTotalPaise)}
                 </p>
               </div>
               <div className="rounded-lg border border-border bg-muted/40 p-3">
-                <p className="text-xs text-muted-foreground">UPI Total</p>
+                <p className="text-xs text-muted-foreground">
+                  {t(locale, "batch.upiTotal")}
+                </p>
                 <p className="text-base font-bold text-foreground tabular-nums">
-                  {formatInrFromPaise(batchResult.upiTotalPaise)}
+                  {formatRupeesIn(batchResult.upiTotalPaise)}
                 </p>
               </div>
               <div className="rounded-lg border border-border bg-muted/40 p-3">
-                <p className="text-xs text-muted-foreground">Bank / Cheque</p>
+                <p className="text-xs text-muted-foreground">
+                  {t(locale, "batch.bankCheque")}
+                </p>
                 <p className="text-base font-bold text-foreground tabular-nums">
-                  {formatInrFromPaise(
+                  {formatRupeesIn(
                     batchResult.bankTotalPaise + batchResult.chequeTotalPaise,
                   )}
                 </p>
               </div>
               <div className="rounded-lg border border-primary/35 bg-secondary p-3">
-                <p className="text-xs text-secondary-foreground">Grand Total</p>
+                <p className="text-xs text-secondary-foreground">
+                  {t(locale, "batch.grandTotal")}
+                </p>
                 <p className="text-base font-bold text-primary tabular-nums">
-                  {formatInrFromPaise(batchResult.grandTotalPaise)}
+                  {formatRupeesIn(batchResult.grandTotalPaise)}
                 </p>
               </div>
             </div>
@@ -375,10 +382,10 @@ export function BatchCollectionDialog({
                 variant="outline"
                 onClick={resetDialogState}
               >
-                Start Another Batch
+                {t(locale, "batch.startAnother")}
               </Button>
               <Button type="button" onClick={() => onOpenChange(false)}>
-                Done
+                {t(locale, "common.done")}
               </Button>
             </DialogFooter>
           </div>
@@ -402,7 +409,7 @@ export function BatchCollectionDialog({
             <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
               <div className="space-y-1">
                 <Label htmlFor="batch-member-select" className="text-xs">
-                  Add Household / Member ({rows.length}/{MAX_BATCH_ROWS})
+                  {t(locale, "batch.addMember")} ({rows.length}/{MAX_BATCH_ROWS})
                 </Label>
                 <Select
                   value={selectedMemberId}
@@ -417,8 +424,8 @@ export function BatchCollectionDialog({
                       <SelectItem key={m.memberId} value={String(m.memberId)}>
                         {m.nameEn} · {m.houseNameEn}
                         {m.totalPendingPaise > 0
-                          ? ` (${formatInrFromPaise(m.totalPendingPaise)} due)`
-                          : " (Settled)"}
+                          ? ` (${formatRupeesIn(m.totalPendingPaise)} due)`
+                          : ` (${t(locale, "collections.settled")})`}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -437,7 +444,7 @@ export function BatchCollectionDialog({
                   onClick={handleAddSelectedMember}
                 >
                   <Plus className="size-4" aria-hidden="true" />
-                  <span>Add</span>
+                  <span>{t(locale, "batch.add")}</span>
                 </Button>
                 <Button
                   type="button"
@@ -445,13 +452,13 @@ export function BatchCollectionDialog({
                   disabled={submitting || rows.length >= MAX_BATCH_ROWS}
                   onClick={handleAddAllPending}
                 >
-                  Add Pending
+                  {t(locale, "batch.addPending")}
                 </Button>
               </div>
 
               <div className="space-y-1">
                 <Label htmlFor="batch-date" className="text-xs">
-                  Batch Date (IST)
+                  {t(locale, "batch.date")}
                 </Label>
                 <Input
                   id="batch-date"
@@ -467,29 +474,35 @@ export function BatchCollectionDialog({
             {/* Live running Cash vs UPI totals */}
             <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-muted/45 p-3 sm:grid-cols-4">
               <div>
-                <p className="text-xs text-muted-foreground">Cash</p>
-                <p className="text-sm font-bold text-foreground tabular-nums">
-                  {formatInrFromPaise(runningTotals.cashPaise)}
+                <p className="text-xs text-muted-foreground">
+                  {t(locale, "payment.CASH")}
                 </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">UPI / GPay</p>
                 <p className="text-sm font-bold text-foreground tabular-nums">
-                  {formatInrFromPaise(runningTotals.upiPaise)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Bank / Cheque</p>
-                <p className="text-sm font-bold text-foreground tabular-nums">
-                  {formatInrFromPaise(runningTotals.bankChequePaise)}
+                  {formatRupeesIn(runningTotals.cashPaise)}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">
-                  Grand Total ({rows.length})
+                  {t(locale, "payment.UPI")}
+                </p>
+                <p className="text-sm font-bold text-foreground tabular-nums">
+                  {formatRupeesIn(runningTotals.upiPaise)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">
+                  {t(locale, "batch.bankCheque")}
+                </p>
+                <p className="text-sm font-bold text-foreground tabular-nums">
+                  {formatRupeesIn(runningTotals.bankChequePaise)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">
+                  {t(locale, "batch.grandTotal")} ({rows.length})
                 </p>
                 <p className="text-sm font-bold text-primary tabular-nums">
-                  {formatInrFromPaise(runningTotals.grandTotalPaise)}
+                  {formatRupeesIn(runningTotals.grandTotalPaise)}
                 </p>
               </div>
             </div>
@@ -497,8 +510,7 @@ export function BatchCollectionDialog({
             {/* Batch rows */}
             {rows.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
-                Add households above to start rapid Friday/committee batch
-                entry.
+                {t(locale, "batch.empty")}
               </div>
             ) : (
               <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
@@ -518,7 +530,9 @@ export function BatchCollectionDialog({
                         row.billingMonth
                           ? ` · ${formatBillingPeriodLabel(row.billingYear, row.billingMonth)}`
                           : ""}
-                        {row.allowAdvance ? " (Advance)" : ""}
+                        {row.allowAdvance
+                          ? ` (${t(locale, "drawer.advance")})`
+                          : ""}
                       </p>
                     </div>
 
@@ -529,13 +543,15 @@ export function BatchCollectionDialog({
                         updateRow(row.rowKey, { fundCategoryCode: code })
                       }
                     >
-                      <SelectTrigger aria-label={`Fund head for ${row.memberNameEn}`}>
+                      <SelectTrigger
+                        aria-label={`Fund head for ${row.memberNameEn}`}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {fundCategories.map((f) => (
                           <SelectItem key={f.code} value={f.code}>
-                            {f.nameEn}
+                            {locale === "ml" ? f.nameMl : f.nameEn}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -568,13 +584,17 @@ export function BatchCollectionDialog({
                           })
                         }
                       >
-                        <SelectTrigger aria-label={`Payment mode for ${row.memberNameEn}`}>
+                        <SelectTrigger
+                          aria-label={`Payment mode for ${row.memberNameEn}`}
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           {LEDGER_PAYMENT_METHODS.map((m) => (
                             <SelectItem key={m} value={m}>
-                              {PAYMENT_METHOD_LABELS[m].shortEn}
+                              {locale === "ml"
+                                ? t("ml", `payment.${m}`)
+                                : PAYMENT_METHOD_LABELS[m].shortEn}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -622,7 +642,7 @@ export function BatchCollectionDialog({
                 disabled={submitting}
                 onClick={() => onOpenChange(false)}
               >
-                Cancel
+                {t(locale, "common.cancel")}
               </Button>
               <Button
                 type="button"
@@ -640,12 +660,12 @@ export function BatchCollectionDialog({
                       className="size-4 animate-spin"
                       aria-hidden="true"
                     />
-                    <span>Committing Batch…</span>
+                    <span>{t(locale, "batch.committing")}</span>
                   </>
                 ) : (
                   <span>
-                    Commit {rows.length} Receipts (
-                    {formatInrFromPaise(runningTotals.grandTotalPaise)})
+                    {t(locale, "batch.commit")} {rows.length} (
+                    {formatRupeesIn(runningTotals.grandTotalPaise)})
                   </span>
                 )}
               </Button>

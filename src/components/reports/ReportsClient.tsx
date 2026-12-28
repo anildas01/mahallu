@@ -16,6 +16,7 @@ import {
   getDuesRegisterAction,
   type CashbookReportDto,
 } from "@/actions/report.actions";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,7 +42,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { PaymentMethod } from "@/db/schema";
-import { formatDateIst, formatInrFromPaise } from "@/lib/dates";
+import { formatDateIst } from "@/lib/dates";
+import { formatRupeesIn, t } from "@/lib/i18n";
 import type { DuesRegisterReport } from "@/lib/reporting-engine";
 import { cn } from "@/lib/utils";
 
@@ -116,6 +118,7 @@ export function ReportsClient({
   initialMonthlyReport,
   initialDuesReport,
 }: ReportsClientProps) {
+  const { locale } = usePreferences();
   const [activeTab, setActiveTab] = useState<ReportTab>(
     canViewTreasuryCashbook ? "yearly" : "dues",
   );
@@ -233,45 +236,42 @@ export function ReportsClient({
 
   const tabs: Array<{
     id: ReportTab;
-    labelEn: string;
-    labelMl: string;
+    label: string;
     icon: typeof CalendarRange;
   }> = [
     ...(canViewTreasuryCashbook
       ? [
           {
             id: "yearly" as const,
-            labelEn: "Yearly Cashbook",
-            labelMl: "വാർഷിക ക്യാഷ്ബുക്ക്",
+            label: t(locale, "reports.tabYearly"),
             icon: CalendarRange,
           },
           {
             id: "monthly" as const,
-            labelEn: "Monthly Cashbook",
-            labelMl: "പ്രതിമാസ ക്യാഷ്ബുക്ക്",
+            label: t(locale, "reports.tabMonthly"),
             icon: BookOpen,
           },
         ]
       : []),
     {
       id: "dues" as const,
-      labelEn: "Dues Register",
-      labelMl: "കുടിശ്ശിക രജിസ്റ്റർ",
+      label: t(locale, "reports.tabDues"),
       icon: Users,
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="motion-fade-up space-y-6">
       {/* Header */}
       <section className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Committee Financial Reports &amp; Exports
+            {t(locale, "reports.title")}
           </h1>
           <p className="lang-ml text-sm font-medium text-primary sm:text-base">
-            ക്യാഷ്ബുക്ക്, മാസവരി കുടിശ്ശിക രജിസ്റ്റർ, എക്സൽ &amp; മലയാളം PDF
-            റിപ്പോർട്ടുകൾ
+            {locale === "ml"
+              ? t("en", "reports.title")
+              : t("ml", "reports.title")}
           </p>
         </div>
 
@@ -296,14 +296,14 @@ export function ReportsClient({
             <Button variant="outline" asChild>
               <a href={buildExportQuery("excel")} download>
                 <FileSpreadsheet className="size-4" aria-hidden="true" />
-                Export Excel (.xlsx)
+                {t(locale, "reports.exportExcel")}
               </a>
             </Button>
 
             <Button asChild>
               <a href={buildExportQuery("pdf")} download>
                 <FileText className="size-4" aria-hidden="true" />
-                Export Malayalam PDF
+                {t(locale, "reports.exportPdf")}
               </a>
             </Button>
           </div>
@@ -337,7 +337,7 @@ export function ReportsClient({
                     )}
                   >
                     <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span>{tab.labelEn}</span>
+                    <span>{tab.label}</span>
                   </button>
                 );
               })}
@@ -346,7 +346,7 @@ export function ReportsClient({
             {isPending && (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                Recalculating...
+                {t(locale, "reports.recalculating")}
               </span>
             )}
           </div>
@@ -385,7 +385,7 @@ export function ReportsClient({
                   <SelectContent>
                     {MONTHS.map((m) => (
                       <SelectItem key={m.value} value={String(m.value)}>
-                        {m.en}
+                        {locale === "ml" ? m.ml : m.en}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -405,12 +405,14 @@ export function ReportsClient({
                     }
                   >
                     <SelectTrigger aria-label="Filter by payment mode">
-                      <SelectValue placeholder="Mode" />
+                      <SelectValue placeholder={t(locale, "dashboard.mode")} />
                     </SelectTrigger>
                     <SelectContent>
                       {PAYMENT_OPTIONS.map((opt) => (
                         <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
+                          {opt.value === "ALL"
+                            ? opt.label
+                            : t(locale, `payment.${opt.value}`)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -446,13 +448,15 @@ export function ReportsClient({
                   onValueChange={(v) => refreshActiveReport({ wardNo: v })}
                 >
                   <SelectTrigger aria-label="Filter dues by ward">
-                    <SelectValue placeholder="Ward" />
+                    <SelectValue placeholder={t(locale, "common.ward")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ALL">All Wards</SelectItem>
+                    <SelectItem value="ALL">
+                      {t(locale, "common.allWards")}
+                    </SelectItem>
                     {availableWards.map((w) => (
                       <SelectItem key={w} value={w}>
-                        Ward {w}
+                        {t(locale, "common.ward")} {w}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -467,45 +471,55 @@ export function ReportsClient({
       {activeTab === "yearly" && yearlyReport?.yearly && (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
+            <Card className="motion-card">
               <CardHeader className="pb-2">
-                <CardDescription>Opening ({yearlyReport.year}-01-01)</CardDescription>
+                <CardDescription>
+                  {t(locale, "reports.opening")} ({yearlyReport.year}-01-01)
+                </CardDescription>
                 <CardTitle className="tabular-nums text-2xl">
-                  {formatInrFromPaise(
+                  {formatRupeesIn(
                     yearlyReport.summary.openingBalancePaise,
-                    { showDecimals: true },
+                    true,
                   )}
                 </CardTitle>
               </CardHeader>
             </Card>
-            <Card>
+            <Card className="motion-card">
               <CardHeader className="pb-2">
-                <CardDescription>Annual Inflows</CardDescription>
+                <CardDescription>
+                  {t(locale, "reports.annualInflows")}
+                </CardDescription>
                 <CardTitle className="tabular-nums text-2xl text-success">
-                  {formatInrFromPaise(yearlyReport.summary.periodInflowsPaise, {
-                    showDecimals: true,
-                  })}
-                </CardTitle>
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Annual Outflows</CardDescription>
-                <CardTitle className="tabular-nums text-2xl text-destructive">
-                  {formatInrFromPaise(
-                    yearlyReport.summary.periodOutflowsPaise,
-                    { showDecimals: true },
+                  {formatRupeesIn(
+                    yearlyReport.summary.periodInflowsPaise,
+                    true,
                   )}
                 </CardTitle>
               </CardHeader>
             </Card>
-            <Card className="border-primary/35 bg-secondary/25">
+            <Card className="motion-card">
               <CardHeader className="pb-2">
-                <CardDescription>Closing ({yearlyReport.year}-12-31)</CardDescription>
+                <CardDescription>
+                  {t(locale, "reports.annualOutflows")}
+                </CardDescription>
+                <CardTitle className="tabular-nums text-2xl text-destructive">
+                  {formatRupeesIn(
+                    yearlyReport.summary.periodOutflowsPaise,
+                    true,
+                  )}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+            <Card className="motion-card border-primary/35 bg-secondary/25">
+              <CardHeader className="pb-2">
+                <CardDescription>
+                  {t(locale, "reports.closingBalance")} ({yearlyReport.year}
+                  -12-31)
+                </CardDescription>
                 <CardTitle className="tabular-nums text-2xl text-primary">
-                  {formatInrFromPaise(
+                  {formatRupeesIn(
                     yearlyReport.summary.closingBalancePaise,
-                    { showDecimals: true },
+                    true,
                   )}
                 </CardTitle>
               </CardHeader>
@@ -522,16 +536,26 @@ export function ReportsClient({
                 to ₹0.00 variance against the Monthly Cashbook &amp; Dashboard.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Month</TableHead>
-                    <TableHead className="text-right">Opening</TableHead>
-                    <TableHead className="text-right">Inflows</TableHead>
-                    <TableHead className="text-right">Outflows</TableHead>
-                    <TableHead className="text-right">Net</TableHead>
-                    <TableHead className="text-right">Closing</TableHead>
+                    <TableHead className="text-right">
+                      {t(locale, "reports.opening")}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {t(locale, "dashboard.inflows")}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {t(locale, "dashboard.outflows")}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {t(locale, "dashboard.net")}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {t(locale, "dashboard.closing")}
+                    </TableHead>
                     <TableHead className="text-right">Entries</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -547,37 +571,27 @@ export function ReportsClient({
                           className="cursor-pointer text-left hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
                           <span className="font-medium text-foreground">
-                            {m.labelEn}
+                            {locale === "ml" ? m.labelMl : m.labelEn}
                           </span>
                           <span className="lang-ml block text-xs text-muted-foreground">
-                            {m.labelMl}
+                            {locale === "ml" ? m.labelEn : m.labelMl}
                           </span>
                         </button>
                       </TableCell>
                       <TableCell className="tabular-nums text-right">
-                        {formatInrFromPaise(m.openingBalancePaise, {
-                          showDecimals: true,
-                        })}
+                        {formatRupeesIn(m.openingBalancePaise, true)}
                       </TableCell>
                       <TableCell className="tabular-nums text-right text-success">
-                        {formatInrFromPaise(m.inflowsPaise, {
-                          showDecimals: true,
-                        })}
+                        {formatRupeesIn(m.inflowsPaise, true)}
                       </TableCell>
                       <TableCell className="tabular-nums text-right text-destructive">
-                        {formatInrFromPaise(m.outflowsPaise, {
-                          showDecimals: true,
-                        })}
+                        {formatRupeesIn(m.outflowsPaise, true)}
                       </TableCell>
                       <TableCell className="tabular-nums text-right">
-                        {formatInrFromPaise(m.netMovementPaise, {
-                          showDecimals: true,
-                        })}
+                        {formatRupeesIn(m.netMovementPaise, true)}
                       </TableCell>
                       <TableCell className="tabular-nums text-right font-semibold text-foreground">
-                        {formatInrFromPaise(m.closingBalancePaise, {
-                          showDecimals: true,
-                        })}
+                        {formatRupeesIn(m.closingBalancePaise, true)}
                       </TableCell>
                       <TableCell className="tabular-nums text-right text-xs text-muted-foreground">
                         {m.receiptCount}R / {m.expenseCount}E
@@ -587,33 +601,33 @@ export function ReportsClient({
                   <TableRow className="bg-secondary/60 font-bold">
                     <TableCell>ANNUAL TOTAL ({yearlyReport.year})</TableCell>
                     <TableCell className="tabular-nums text-right">
-                      {formatInrFromPaise(
+                      {formatRupeesIn(
                         yearlyReport.summary.openingBalancePaise,
-                        { showDecimals: true },
+                        true,
                       )}
                     </TableCell>
                     <TableCell className="tabular-nums text-right text-success">
-                      {formatInrFromPaise(
+                      {formatRupeesIn(
                         yearlyReport.summary.periodInflowsPaise,
-                        { showDecimals: true },
+                        true,
                       )}
                     </TableCell>
                     <TableCell className="tabular-nums text-right text-destructive">
-                      {formatInrFromPaise(
+                      {formatRupeesIn(
                         yearlyReport.summary.periodOutflowsPaise,
-                        { showDecimals: true },
+                        true,
                       )}
                     </TableCell>
                     <TableCell className="tabular-nums text-right">
-                      {formatInrFromPaise(
+                      {formatRupeesIn(
                         yearlyReport.summary.netMovementPaise,
-                        { showDecimals: true },
+                        true,
                       )}
                     </TableCell>
                     <TableCell className="tabular-nums text-right text-primary">
-                      {formatInrFromPaise(
+                      {formatRupeesIn(
                         yearlyReport.summary.closingBalancePaise,
-                        { showDecimals: true },
+                        true,
                       )}
                     </TableCell>
                     <TableCell className="tabular-nums text-right text-xs">
@@ -632,46 +646,57 @@ export function ReportsClient({
       {activeTab === "monthly" && monthlyReport && (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
+            <Card className="motion-card">
               <CardHeader className="pb-2">
-                <CardDescription>Opening ({monthlyReport.summary.startDate})</CardDescription>
+                <CardDescription>
+                  {t(locale, "reports.opening")} (
+                  {monthlyReport.summary.startDate})
+                </CardDescription>
                 <CardTitle className="tabular-nums text-2xl">
-                  {formatInrFromPaise(
+                  {formatRupeesIn(
                     monthlyReport.summary.openingBalancePaise,
-                    { showDecimals: true },
+                    true,
                   )}
                 </CardTitle>
               </CardHeader>
             </Card>
-            <Card>
+            <Card className="motion-card">
               <CardHeader className="pb-2">
-                <CardDescription>{monthMeta.en} Inflows</CardDescription>
+                <CardDescription>
+                  {locale === "ml" ? monthMeta.ml : monthMeta.en}{" "}
+                  {t(locale, "dashboard.inflows")}
+                </CardDescription>
                 <CardTitle className="tabular-nums text-2xl text-success">
-                  {formatInrFromPaise(
+                  {formatRupeesIn(
                     monthlyReport.summary.periodInflowsPaise,
-                    { showDecimals: true },
+                    true,
                   )}
                 </CardTitle>
               </CardHeader>
             </Card>
-            <Card>
+            <Card className="motion-card">
               <CardHeader className="pb-2">
-                <CardDescription>{monthMeta.en} Outflows</CardDescription>
+                <CardDescription>
+                  {locale === "ml" ? monthMeta.ml : monthMeta.en}{" "}
+                  {t(locale, "dashboard.outflows")}
+                </CardDescription>
                 <CardTitle className="tabular-nums text-2xl text-destructive">
-                  {formatInrFromPaise(
+                  {formatRupeesIn(
                     monthlyReport.summary.periodOutflowsPaise,
-                    { showDecimals: true },
+                    true,
                   )}
                 </CardTitle>
               </CardHeader>
             </Card>
-            <Card className="border-primary/35 bg-secondary/25">
+            <Card className="motion-card border-primary/35 bg-secondary/25">
               <CardHeader className="pb-2">
-                <CardDescription>Closing Balance</CardDescription>
+                <CardDescription>
+                  {t(locale, "reports.closingBalance")}
+                </CardDescription>
                 <CardTitle className="tabular-nums text-2xl text-primary">
-                  {formatInrFromPaise(
+                  {formatRupeesIn(
                     monthlyReport.summary.closingBalancePaise,
-                    { showDecimals: true },
+                    true,
                   )}
                 </CardTitle>
               </CardHeader>
@@ -685,15 +710,23 @@ export function ReportsClient({
                   Payment Mode Balances
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Mode</TableHead>
-                      <TableHead className="text-right">Opening</TableHead>
-                      <TableHead className="text-right">Inflows</TableHead>
-                      <TableHead className="text-right">Outflows</TableHead>
-                      <TableHead className="text-right">Closing</TableHead>
+                      <TableHead>{t(locale, "dashboard.mode")}</TableHead>
+                      <TableHead className="text-right">
+                        {t(locale, "reports.opening")}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t(locale, "dashboard.inflows")}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t(locale, "dashboard.outflows")}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t(locale, "dashboard.closing")}
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -702,27 +735,21 @@ export function ReportsClient({
                       return (
                         <TableRow key={method}>
                           <TableCell className="font-medium">
-                            {PAYMENT_LABELS[method].en}
+                            {locale === "ml"
+                              ? PAYMENT_LABELS[method].ml
+                              : PAYMENT_LABELS[method].en}
                           </TableCell>
                           <TableCell className="tabular-nums text-right">
-                            {formatInrFromPaise(row.openingBalancePaise, {
-                              showDecimals: true,
-                            })}
+                            {formatRupeesIn(row.openingBalancePaise, true)}
                           </TableCell>
                           <TableCell className="tabular-nums text-right text-success">
-                            {formatInrFromPaise(row.inflowsPaise, {
-                              showDecimals: true,
-                            })}
+                            {formatRupeesIn(row.inflowsPaise, true)}
                           </TableCell>
                           <TableCell className="tabular-nums text-right text-destructive">
-                            {formatInrFromPaise(row.outflowsPaise, {
-                              showDecimals: true,
-                            })}
+                            {formatRupeesIn(row.outflowsPaise, true)}
                           </TableCell>
                           <TableCell className="tabular-nums text-right font-semibold">
-                            {formatInrFromPaise(row.closingBalancePaise, {
-                              showDecimals: true,
-                            })}
+                            {formatRupeesIn(row.closingBalancePaise, true)}
                           </TableCell>
                         </TableRow>
                       );
@@ -735,42 +762,45 @@ export function ReportsClient({
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">
-                  Fund Categories ({monthMeta.en} {year})
+                  {t(locale, "dashboard.fundCategory")} (
+                  {locale === "ml" ? monthMeta.ml : monthMeta.en} {year})
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Fund</TableHead>
-                      <TableHead className="text-right">Inflows</TableHead>
-                      <TableHead className="text-right">Outflows</TableHead>
-                      <TableHead className="text-right">Net</TableHead>
+                      <TableHead>{t(locale, "dashboard.fundCategory")}</TableHead>
+                      <TableHead className="text-right">
+                        {t(locale, "dashboard.inflows")}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t(locale, "dashboard.outflows")}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t(locale, "dashboard.net")}
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {monthlyReport.summary.byFundCategory.map((f) => (
                       <TableRow key={f.code}>
                         <TableCell>
-                          <div className="font-medium">{f.nameEn}</div>
+                          <div className="font-medium">
+                            {locale === "ml" ? f.nameMl : f.nameEn}
+                          </div>
                           <div className="lang-ml text-xs text-muted-foreground">
-                            {f.nameMl}
+                            {locale === "ml" ? f.nameEn : f.nameMl}
                           </div>
                         </TableCell>
                         <TableCell className="tabular-nums text-right text-success">
-                          {formatInrFromPaise(f.inflowsPaise, {
-                            showDecimals: true,
-                          })}
+                          {formatRupeesIn(f.inflowsPaise, true)}
                         </TableCell>
                         <TableCell className="tabular-nums text-right text-destructive">
-                          {formatInrFromPaise(f.outflowsPaise, {
-                            showDecimals: true,
-                          })}
+                          {formatRupeesIn(f.outflowsPaise, true)}
                         </TableCell>
                         <TableCell className="tabular-nums text-right font-semibold">
-                          {formatInrFromPaise(f.netPaise, {
-                            showDecimals: true,
-                          })}
+                          {formatRupeesIn(f.netPaise, true)}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -786,7 +816,7 @@ export function ReportsClient({
                 Chronological Cashbook Entries ({monthlyReport.entries.length})
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="overflow-x-auto">
               {monthlyReport.entries.length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted-foreground">
                   No posted entries match the selected filters.
@@ -799,7 +829,7 @@ export function ReportsClient({
                       <TableHead>Ref #</TableHead>
                       <TableHead>Party / Title</TableHead>
                       <TableHead>Category</TableHead>
-                      <TableHead>Mode</TableHead>
+                      <TableHead>{t(locale, "dashboard.mode")}</TableHead>
                       <TableHead className="text-right">Inflow</TableHead>
                       <TableHead className="text-right">Outflow</TableHead>
                     </TableRow>
@@ -808,7 +838,7 @@ export function ReportsClient({
                     {monthlyReport.entries.map((e) => (
                       <TableRow key={`${e.entryType}-${e.id}`}>
                         <TableCell className="tabular-nums text-xs whitespace-nowrap">
-                          {formatDateIst(e.date, "en")}
+                          {formatDateIst(e.date, locale)}
                         </TableCell>
                         <TableCell className="tabular-nums whitespace-nowrap">
                           <Badge
@@ -831,20 +861,18 @@ export function ReportsClient({
                           {e.categorySummaryEn}
                         </TableCell>
                         <TableCell className="text-xs">
-                          {PAYMENT_LABELS[e.paymentMethod].en}
+                          {locale === "ml"
+                            ? PAYMENT_LABELS[e.paymentMethod].ml
+                            : PAYMENT_LABELS[e.paymentMethod].en}
                         </TableCell>
                         <TableCell className="tabular-nums text-right text-success">
                           {e.inflowPaise > 0
-                            ? formatInrFromPaise(e.inflowPaise, {
-                                showDecimals: true,
-                              })
+                            ? formatRupeesIn(e.inflowPaise, true)
                             : "—"}
                         </TableCell>
                         <TableCell className="tabular-nums text-right text-destructive">
                           {e.outflowPaise > 0
-                            ? formatInrFromPaise(e.outflowPaise, {
-                                showDecimals: true,
-                              })
+                            ? formatRupeesIn(e.outflowPaise, true)
                             : "—"}
                         </TableCell>
                       </TableRow>
@@ -861,9 +889,11 @@ export function ReportsClient({
       {activeTab === "dues" && (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
+            <Card className="motion-card">
               <CardHeader className="pb-2">
-                <CardDescription>Billed Members</CardDescription>
+                <CardDescription>
+                  {t(locale, "reports.billedMembers")}
+                </CardDescription>
                 <CardTitle className="tabular-nums text-2xl">
                   {duesReport.memberCount}
                 </CardTitle>
@@ -873,35 +903,33 @@ export function ReportsClient({
                 · {duesReport.unpaidCount} unpaid
               </CardContent>
             </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Total Scheduled Due</CardDescription>
-                <CardTitle className="tabular-nums text-2xl">
-                  {formatInrFromPaise(duesReport.totalDuePaise, {
-                    showDecimals: true,
-                  })}
-                </CardTitle>
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Total Monthly Vari Paid</CardDescription>
-                <CardTitle className="tabular-nums text-2xl text-success">
-                  {formatInrFromPaise(duesReport.totalPaidPaise, {
-                    showDecimals: true,
-                  })}
-                </CardTitle>
-              </CardHeader>
-            </Card>
-            <Card className="border-warning/40 bg-warning/5">
+            <Card className="motion-card">
               <CardHeader className="pb-2">
                 <CardDescription>
-                  Total Pending (Per-Member Sum)
+                  {t(locale, "reports.totalDue")}
+                </CardDescription>
+                <CardTitle className="tabular-nums text-2xl">
+                  {formatRupeesIn(duesReport.totalDuePaise, true)}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+            <Card className="motion-card">
+              <CardHeader className="pb-2">
+                <CardDescription>
+                  {t(locale, "reports.totalPaid")}
+                </CardDescription>
+                <CardTitle className="tabular-nums text-2xl text-success">
+                  {formatRupeesIn(duesReport.totalPaidPaise, true)}
+                </CardTitle>
+              </CardHeader>
+            </Card>
+            <Card className="motion-card border-warning/40 bg-warning/5">
+              <CardHeader className="pb-2">
+                <CardDescription>
+                  {t(locale, "reports.totalPending")}
                 </CardDescription>
                 <CardTitle className="tabular-nums text-2xl text-warning">
-                  {formatInrFromPaise(duesReport.totalPendingPaise, {
-                    showDecimals: true,
-                  })}
+                  {formatRupeesIn(duesReport.totalPendingPaise, true)}
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
@@ -920,7 +948,7 @@ export function ReportsClient({
                 മാസവരി കുടിശ്ശിക രജിസ്റ്റർ ({monthMeta.ml} {year})
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="overflow-x-auto">
               {duesReport.rows.length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted-foreground">
                   No billable members found for {monthMeta.en} {year}.
@@ -931,7 +959,9 @@ export function ReportsClient({
                     <TableRow>
                       <TableHead>Member</TableHead>
                       <TableHead>Household &amp; Ward</TableHead>
-                      <TableHead className="text-right">Due</TableHead>
+                      <TableHead className="text-right">
+                        {t(locale, "drawer.due")}
+                      </TableHead>
                       <TableHead className="text-right">Paid</TableHead>
                       <TableHead className="text-right">Pending</TableHead>
                       <TableHead>Status</TableHead>
@@ -945,9 +975,11 @@ export function ReportsClient({
                       <TableRow key={row.memberId}>
                         <TableCell>
                           <div className="font-medium text-foreground">
-                            {row.nameEn}
+                            {locale === "ml" && row.nameMl
+                              ? row.nameMl
+                              : row.nameEn}
                           </div>
-                          {row.nameMl && (
+                          {row.nameMl && locale === "en" && (
                             <div className="lang-ml text-xs text-muted-foreground">
                               {row.nameMl}
                             </div>
@@ -961,19 +993,17 @@ export function ReportsClient({
                         <TableCell>
                           <div className="text-sm">{row.houseNameEn}</div>
                           <div className="tabular-nums text-xs text-muted-foreground">
-                            {row.wardNo ? `Ward ${row.wardNo}` : "No ward"}
+                            {row.wardNo
+                              ? `${t(locale, "common.ward")} ${row.wardNo}`
+                              : "No ward"}
                             {row.houseNo ? ` · #${row.houseNo}` : ""}
                           </div>
                         </TableCell>
                         <TableCell className="tabular-nums text-right">
-                          {formatInrFromPaise(row.duePaise, {
-                            showDecimals: true,
-                          })}
+                          {formatRupeesIn(row.duePaise, true)}
                         </TableCell>
                         <TableCell className="tabular-nums text-right text-success">
-                          {formatInrFromPaise(row.paidPaise, {
-                            showDecimals: true,
-                          })}
+                          {formatRupeesIn(row.paidPaise, true)}
                         </TableCell>
                         <TableCell
                           className={cn(
@@ -983,9 +1013,7 @@ export function ReportsClient({
                               : "text-success",
                           )}
                         >
-                          {formatInrFromPaise(row.pendingPaise, {
-                            showDecimals: true,
-                          })}
+                          {formatRupeesIn(row.pendingPaise, true)}
                         </TableCell>
                         <TableCell>
                           <Badge

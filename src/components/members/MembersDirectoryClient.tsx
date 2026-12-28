@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { listMembersAction } from "@/actions/member.actions";
 import { AddMemberDialog } from "@/components/members/AddMemberDialog";
 import { ArchiveMemberDialog } from "@/components/members/ArchiveMemberDialog";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,7 +45,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { MEMBER_STATUSES, type MemberStatus } from "@/db/schema";
-import { formatInrFromPaise } from "@/lib/dates";
+import { formatRupeesIn, t } from "@/lib/i18n";
 import {
   MEMBER_STATUS_LABELS,
   type HouseholdOptionDto,
@@ -82,6 +83,7 @@ export function MembersDirectoryClient({
   defaultJoinedDateIst,
   actorRole,
 }: MembersDirectoryClientProps) {
+  const { locale } = usePreferences();
   const [directory, setDirectory] = useState<ListMembersResultDto>(initialData);
   const [searchInput, setSearchInput] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -93,6 +95,7 @@ export function MembersDirectoryClient({
 
   const didMountRef = useRef(false);
   const fetchCounterRef = useRef(0);
+  const deepLinkAppliedRef = useRef(false);
 
   const canCreateOrEdit =
     actorRole === "PRESIDENT_ADMIN" ||
@@ -100,6 +103,25 @@ export function MembersDirectoryClient({
     actorRole === "TREASURER";
   const canArchive =
     actorRole === "PRESIDENT_ADMIN" || actorRole === "SECRETARY";
+
+  // Support `?query=` deep-link from Cmd+K Global Search Households group
+  useEffect(() => {
+    if (deepLinkAppliedRef.current) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("query")?.trim();
+    if (!q) {
+      return;
+    }
+    deepLinkAppliedRef.current = true;
+    const timer = window.setTimeout(() => {
+      setSearchInput(q);
+      setDebouncedQuery(q);
+      setPage(1);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // 300ms debounced search input
   useEffect(() => {
@@ -200,22 +222,24 @@ export function MembersDirectoryClient({
   const displayTotalPages = Math.max(1, directory.totalPages);
 
   return (
-    <div className="space-y-6">
+    <div className="motion-fade-up space-y-6">
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="tabular-nums">
               <Users className="size-3" aria-hidden="true" />
-              {directory.totalCount} Members
+              {directory.totalCount} {t(locale, "members.members")}
             </Badge>
-            <Badge variant="outline">DPDP Phone Masking Active</Badge>
+            <Badge variant="outline">{t(locale, "members.dpdpMasked")}</Badge>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Households &amp; Members Register
+            {t(locale, "members.title")}
           </h1>
           <p className="lang-ml text-base font-medium text-primary">
-            കുടുംബങ്ങളും അംഗത്വ രജിസ്റ്ററും
+            {locale === "ml"
+              ? t("en", "members.title")
+              : t("ml", "members.title")}
           </p>
         </div>
 
@@ -224,14 +248,14 @@ export function MembersDirectoryClient({
             <Button variant="outline" asChild>
               <Link href="/settings/organization">
                 <Building2 className="size-4" aria-hidden="true" />
-                <span>Mahallu Settings</span>
+                <span>{t(locale, "members.settings")}</span>
               </Link>
             </Button>
           )}
           <Button variant="outline" asChild>
             <Link href="/privacy">
               <ShieldCheck className="size-4" aria-hidden="true" />
-              <span>Privacy Notice</span>
+              <span>{t(locale, "nav.privacy")}</span>
             </Link>
           </Button>
           {canCreateOrEdit && (
@@ -247,7 +271,9 @@ export function MembersDirectoryClient({
       {/* Search & Filters */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">Search &amp; Filter Register</CardTitle>
+          <CardTitle className="text-base">
+            {t(locale, "members.searchTitle")}
+          </CardTitle>
           <CardDescription>
             Server-side search across English/Malayalam names, house names,
             member codes, and mobile digits (masked in bulk list per DPDP).
@@ -264,7 +290,7 @@ export function MembersDirectoryClient({
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search name (EN/ML), house, code, or phone…"
+                placeholder={t(locale, "members.searchPlaceholder")}
                 aria-label="Search members by name, house, member code, or phone"
                 className="pl-9"
               />
@@ -279,13 +305,15 @@ export function MembersDirectoryClient({
                 }}
               >
                 <SelectTrigger aria-label="Filter by ward">
-                  <SelectValue placeholder="All Wards" />
+                  <SelectValue placeholder={t(locale, "common.allWards")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All Wards</SelectItem>
+                  <SelectItem value="ALL">
+                    {t(locale, "common.allWards")}
+                  </SelectItem>
                   {directory.wards.map((ward) => (
                     <SelectItem key={ward} value={ward}>
-                      Ward {ward}
+                      {t(locale, "common.ward")} {ward}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -301,13 +329,17 @@ export function MembersDirectoryClient({
                 }}
               >
                 <SelectTrigger aria-label="Filter by member status">
-                  <SelectValue placeholder="All Statuses" />
+                  <SelectValue placeholder={t(locale, "members.allStatuses")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All Statuses</SelectItem>
+                  <SelectItem value="ALL">
+                    {t(locale, "members.allStatuses")}
+                  </SelectItem>
                   {MEMBER_STATUSES.map((st) => (
                     <SelectItem key={st} value={st}>
-                      {MEMBER_STATUS_LABELS[st].en}
+                      {locale === "ml"
+                        ? MEMBER_STATUS_LABELS[st].ml
+                        : MEMBER_STATUS_LABELS[st].en}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -352,7 +384,7 @@ export function MembersDirectoryClient({
                 }}
               >
                 <X className="size-3.5" aria-hidden="true" />
-                <span>Clear Filters</span>
+                <span>{t(locale, "common.clearFilters")}</span>
               </Button>
             </div>
           )}
@@ -369,7 +401,7 @@ export function MembersDirectoryClient({
               className="mb-3 flex items-center gap-2 text-xs font-medium text-primary"
             >
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              <span>Updating directory…</span>
+              <span>{t(locale, "common.loading")}</span>
             </div>
           )}
 
@@ -380,7 +412,7 @@ export function MembersDirectoryClient({
                 aria-hidden="true"
               />
               <p className="text-base font-semibold text-foreground">
-                No matching members found
+                {t(locale, "members.noResults")}
               </p>
               <p className="max-w-md text-sm text-muted-foreground">
                 Try clearing your search or filters, or enroll a new Mahallu
@@ -390,14 +422,16 @@ export function MembersDirectoryClient({
           ) : (
             <>
               {/* Desktop Table */}
-              <div className="hidden md:block">
+              <div className="hidden overflow-x-auto md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Member</TableHead>
                       <TableHead>Household &amp; Ward</TableHead>
                       <TableHead>Masked Mobile</TableHead>
-                      <TableHead className="text-right">Monthly Vari</TableHead>
+                      <TableHead className="text-right">
+                        {t(locale, "members.monthlyVari")}
+                      </TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
@@ -412,7 +446,9 @@ export function MembersDirectoryClient({
                                 href={`/members/${member.id}`}
                                 className="font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline"
                               >
-                                {member.nameEn}
+                                {locale === "ml" && member.nameMl
+                                  ? member.nameMl
+                                  : member.nameEn}
                               </Link>
                               {member.memberCode && (
                                 <Badge
@@ -423,12 +459,15 @@ export function MembersDirectoryClient({
                                 </Badge>
                               )}
                               {member.anonymizedAt && (
-                                <Badge variant="secondary" className="text-[11px]">
+                                <Badge
+                                  variant="secondary"
+                                  className="text-[11px]"
+                                >
                                   DPDP Anonymized
                                 </Badge>
                               )}
                             </div>
-                            {member.nameMl && (
+                            {member.nameMl && locale === "en" && (
                               <span className="lang-ml text-xs text-muted-foreground">
                                 {member.nameMl}
                               </span>
@@ -439,15 +478,19 @@ export function MembersDirectoryClient({
                         <TableCell>
                           <div className="flex flex-col">
                             <span className="font-medium text-foreground">
-                              {member.houseNameEn}
+                              {locale === "ml" && member.houseNameMl
+                                ? member.houseNameMl
+                                : member.houseNameEn}
                             </span>
-                            {member.houseNameMl && (
+                            {member.houseNameMl && locale === "en" && (
                               <span className="lang-ml text-xs text-muted-foreground">
                                 {member.houseNameMl}
                               </span>
                             )}
                             <span className="text-xs text-muted-foreground tabular-nums">
-                              {member.wardNo ? `Ward ${member.wardNo}` : "Ward —"}
+                              {member.wardNo
+                                ? `${t(locale, "common.ward")} ${member.wardNo}`
+                                : `${t(locale, "common.ward")} —`}
                               {member.houseNo ? ` · #${member.houseNo}` : ""}
                             </span>
                           </div>
@@ -468,12 +511,14 @@ export function MembersDirectoryClient({
                         </TableCell>
 
                         <TableCell className="text-right font-semibold text-foreground tabular-nums">
-                          {formatInrFromPaise(member.currentMonthlyPaise)}
+                          {formatRupeesIn(member.currentMonthlyPaise)}
                         </TableCell>
 
                         <TableCell>
                           <Badge variant={getStatusBadgeVariant(member.status)}>
-                            {MEMBER_STATUS_LABELS[member.status].en}
+                            {locale === "ml"
+                              ? MEMBER_STATUS_LABELS[member.status].ml
+                              : MEMBER_STATUS_LABELS[member.status].en}
                           </Badge>
                         </TableCell>
 
@@ -485,7 +530,7 @@ export function MembersDirectoryClient({
                                   className="size-3.5"
                                   aria-hidden="true"
                                 />
-                                <span>Ledger</span>
+                                <span>{t(locale, "members.ledger")}</span>
                               </Link>
                             </Button>
                             {canArchive && member.status === "ACTIVE" && (
@@ -510,7 +555,7 @@ export function MembersDirectoryClient({
                 {directory.items.map((member) => (
                   <div
                     key={member.id}
-                    className="space-y-3 rounded-lg border border-border bg-card p-4 shadow-2xs"
+                    className="motion-card space-y-3 rounded-lg border border-border bg-card p-4 shadow-2xs"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 space-y-0.5">
@@ -518,38 +563,46 @@ export function MembersDirectoryClient({
                           href={`/members/${member.id}`}
                           className="block truncate text-base font-semibold text-foreground hover:text-primary"
                         >
-                          {member.nameEn}
+                          {locale === "ml" && member.nameMl
+                            ? member.nameMl
+                            : member.nameEn}
                         </Link>
-                        {member.nameMl && (
+                        {member.nameMl && locale === "en" && (
                           <p className="lang-ml truncate text-xs text-muted-foreground">
                             {member.nameMl}
                           </p>
                         )}
                       </div>
                       <Badge variant={getStatusBadgeVariant(member.status)}>
-                        {MEMBER_STATUS_LABELS[member.status].en}
+                        {locale === "ml"
+                          ? MEMBER_STATUS_LABELS[member.status].ml
+                          : MEMBER_STATUS_LABELS[member.status].en}
                       </Badge>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div>
+                      <div className="min-w-0">
                         <span className="block text-muted-foreground">
                           Household
                         </span>
-                        <span className="font-medium text-foreground">
-                          {member.houseNameEn}
+                        <span className="block truncate font-medium text-foreground">
+                          {locale === "ml" && member.houseNameMl
+                            ? member.houseNameMl
+                            : member.houseNameEn}
                         </span>
                         <span className="block text-muted-foreground tabular-nums">
-                          {member.wardNo ? `Ward ${member.wardNo}` : "Ward —"}
+                          {member.wardNo
+                            ? `${t(locale, "common.ward")} ${member.wardNo}`
+                            : `${t(locale, "common.ward")} —`}
                           {member.houseNo ? ` · #${member.houseNo}` : ""}
                         </span>
                       </div>
                       <div className="text-right">
                         <span className="block text-muted-foreground">
-                          Monthly Vari
+                          {t(locale, "members.monthlyVari")}
                         </span>
                         <span className="text-sm font-bold text-foreground tabular-nums">
-                          {formatInrFromPaise(member.currentMonthlyPaise)}
+                          {formatRupeesIn(member.currentMonthlyPaise)}
                         </span>
                         <span className="block text-muted-foreground tabular-nums">
                           {member.phoneMasked ?? "No phone"}
@@ -578,7 +631,7 @@ export function MembersDirectoryClient({
                         <Button size="sm" asChild>
                           <Link href={`/members/${member.id}`}>
                             <BookOpen className="size-3.5" aria-hidden="true" />
-                            <span>View Ledger</span>
+                            <span>{t(locale, "members.viewLedger")}</span>
                           </Link>
                         </Button>
                       </div>
@@ -592,15 +645,16 @@ export function MembersDirectoryClient({
           {/* Server Pagination Footer */}
           <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-border pt-4 sm:flex-row">
             <p className="text-sm text-muted-foreground tabular-nums">
-              Showing{" "}
+              {t(locale, "members.showing")}{" "}
               <span className="font-semibold text-foreground">
                 {startRow}–{endRow}
               </span>{" "}
-              of{" "}
+              {t(locale, "common.of")}{" "}
               <span className="font-semibold text-foreground">
                 {directory.totalCount}
               </span>{" "}
-              members (Page {directory.page} of {displayTotalPages})
+              {t(locale, "members.members")} ({t(locale, "common.page")}{" "}
+              {directory.page} {t(locale, "common.of")} {displayTotalPages})
             </p>
 
             <div className="flex items-center gap-2">
@@ -613,7 +667,7 @@ export function MembersDirectoryClient({
                 aria-label="Previous page"
               >
                 <ChevronLeft className="size-4" aria-hidden="true" />
-                <span>Previous</span>
+                <span>{t(locale, "common.previous")}</span>
               </Button>
               <Button
                 type="button"
@@ -627,7 +681,7 @@ export function MembersDirectoryClient({
                 onClick={() => setPage((p) => p + 1)}
                 aria-label="Next page"
               >
-                <span>Next</span>
+                <span>{t(locale, "common.next")}</span>
                 <ChevronRight className="size-4" aria-hidden="true" />
               </Button>
             </div>

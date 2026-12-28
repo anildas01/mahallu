@@ -1,59 +1,58 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle, Home, RotateCcw } from "lucide-react";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { t } from "@/lib/i18n";
 
-export default function GlobalError({
-  error,
-  reset,
-}: {
+interface RootErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
-}) {
-  useEffect(() => {
-    console.error("Unhandled route error:", error.digest ?? "no-digest");
-  }, [error]);
+}
+
+export default function RootError({ error, reset }: RootErrorProps) {
+  const { locale } = usePreferences();
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-lg items-center justify-center px-4 py-12">
-      <Card className="w-full">
-        <CardHeader>
-          <div className="mb-2 inline-flex size-11 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
-            <AlertTriangle className="size-5" aria-hidden="true" />
-          </div>
-          <CardTitle className="text-xl">Something went wrong</CardTitle>
-          <CardDescription>
-            An unexpected error interrupted this request. No financial changes
-            were committed partially.
-          </CardDescription>
-        </CardHeader>
-        {error.digest && (
-          <CardContent>
-            <p className="rounded-md bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">
-              Reference ID: {error.digest}
+    <main className="motion-fade-up flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-12 text-center">
+      <div className="w-full max-w-md space-y-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
+        <span className="mx-auto inline-flex size-12 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+          <AlertTriangle className="size-6" aria-hidden="true" />
+        </span>
+
+        <div className="space-y-1.5">
+          <h1 className="text-xl font-bold text-foreground">
+            {t(locale, "common.errorTitle")}
+          </h1>
+          <p className="lang-ml text-sm font-medium text-primary">
+            {locale === "ml"
+              ? "Something went wrong"
+              : "എന്തോ പിശക് സംഭവിച്ചു"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {t(locale, "common.errorDesc")}
+          </p>
+          {error.digest && (
+            <p className="pt-1 font-mono text-xs text-muted-foreground">
+              Ref: {error.digest}
             </p>
-          </CardContent>
-        )}
-        <CardFooter className="flex flex-wrap gap-3">
-          <Button onClick={reset} type="button">
-            <RefreshCw className="size-4" aria-hidden="true" />
-            Try again
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <Button type="button" onClick={reset} className="min-h-11">
+            <RotateCcw className="size-4" aria-hidden="true" />
+            <span>{t(locale, "common.retry")}</span>
           </Button>
-          <Button variant="outline" asChild>
-            <Link href="/">Return home</Link>
+          <Button variant="outline" asChild className="min-h-11">
+            <Link href="/dashboard">
+              <Home className="size-4" aria-hidden="true" />
+              <span>{t(locale, "common.goHome")}</span>
+            </Link>
           </Button>
-        </CardFooter>
-      </Card>
+        </div>
+      </div>
     </main>
   );
 }

@@ -320,6 +320,7 @@ export interface ReceiptExportData {
   voidReason: string | null;
   voidedByName: string | null;
   createdAt: string;
+  collectorId?: string;
   member: {
     id: number;
     memberCode: string | null;
@@ -2061,6 +2062,7 @@ export async function fetchReceiptForExport(
     voidReason: row.voidReason,
     voidedByName: voidedByRows[0]?.name ?? null,
     createdAt: row.createdAt.toISOString(),
+    collectorId: row.collectorId,
     member: {
       id: row.memberId,
       memberCode: row.memberCode,

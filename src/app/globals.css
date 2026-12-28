@@ -134,6 +134,7 @@
   body {
     @apply bg-background text-foreground font-sans;
     min-height: 100dvh;
+    overflow-x: clip;
   }
 }
 
@@ -143,10 +144,67 @@
 }
 
 /* Malayalam script vertical legibility (chillaksharam & stacked ligatures) */
+html.lang-ml,
+html.lang-ml body,
 .lang-ml {
   font-family: var(--font-noto-sans-malayalam), var(--font-plus-jakarta-sans),
     sans-serif;
   line-height: 1.55;
+}
+
+/* Subtle transform/opacity-only Motion Storyboard utilities (<2 KB) */
+@keyframes mf-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mf-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mf-pulse-subtle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.motion-fade-up {
+  animation: mf-fade-up 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.motion-card {
+  transition:
+    transform 180ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.motion-card:hover {
+  transform: translateY(-1px);
+}
+
+.motion-sheet {
+  animation: mf-sheet-in 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.motion-pulse-subtle {
+  animation: mf-pulse-subtle 1.8s ease-in-out infinite;
 }
 
 /* WCAG 2.2 Motion Accessibility */

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getDashboardSummaryAction } from "@/actions/report.actions";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,7 +42,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { PaymentMethod } from "@/db/schema";
-import { formatDateIst, formatInrFromPaise } from "@/lib/dates";
+import { formatDateIst } from "@/lib/dates";
+import { formatRupeesIn, t } from "@/lib/i18n";
 import { ROLE_LABELS, type Role } from "@/lib/rbac";
 import type { DashboardSummaryReport } from "@/lib/reporting-engine";
 import { cn } from "@/lib/utils";
@@ -85,6 +87,7 @@ interface DashboardClientProps {
 }
 
 export function DashboardClient({ initialData, actor }: DashboardClientProps) {
+  const { locale } = usePreferences();
   const [data, setData] = useState<DashboardSummaryReport>(initialData);
   const [year, setYear] = useState<number>(initialData.year);
   const [month, setMonth] = useState<number>(initialData.month);
@@ -125,28 +128,37 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
     totalInflows > 0 ? Math.round((part / totalInflows) * 100) : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="motion-fade-up space-y-6">
       {/* Header & Period Controls */}
       <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="default">{roleMeta.en}</Badge>
+            <Badge variant="default">
+              {locale === "ml" ? roleMeta.ml : roleMeta.en}
+            </Badge>
             <Badge variant="outline" className="lang-ml">
-              {roleMeta.ml}
+              {locale === "ml" ? roleMeta.en : roleMeta.ml}
             </Badge>
             <Badge variant="secondary" className="tabular-nums">
-              {currentMonthMeta.en} {data.year}
+              {locale === "ml" ? currentMonthMeta.ml : currentMonthMeta.en}{" "}
+              {data.year}
             </Badge>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {isCollector
-              ? "Field Collector Desk"
-              : data.organization.mahalluNameEn}
+              ? t(locale, "dashboard.collectorTitle")
+              : locale === "ml"
+                ? data.organization.mahalluNameMl
+                : data.organization.mahalluNameEn}
           </h1>
           <p className="lang-ml text-sm font-medium text-primary sm:text-base">
             {isCollector
-              ? "ഫീൽഡ് പിരിവ് ഡെസ്ക് — എന്റെ പിരിവും വാർഡ് കുടിശ്ശികയും"
-              : `${data.organization.mahalluNameMl} — ട്രഷറി ഡാഷ്‌ബോർഡ്`}
+              ? locale === "ml"
+                ? "Field Collector Desk"
+                : `${t("ml", "dashboard.collectorTitle")} — ${t("ml", "dashboard.collectorSubtitle")}`
+              : locale === "ml"
+                ? `${data.organization.mahalluNameEn} — ${t("en", "dashboard.treasurySubtitle")}`
+                : `${data.organization.mahalluNameMl} — ${t("ml", "dashboard.treasurySubtitle")}`}
           </p>
         </div>
 
@@ -162,7 +174,7 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
               <SelectContent>
                 {MONTHS.map((m) => (
                   <SelectItem key={m.value} value={String(m.value)}>
-                    {m.en}
+                    {locale === "ml" ? m.ml : m.en}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -194,13 +206,15 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
                 onValueChange={(v) => loadPeriod(year, month, v)}
               >
                 <SelectTrigger aria-label="Filter dues by ward">
-                  <SelectValue placeholder="Ward" />
+                  <SelectValue placeholder={t(locale, "common.ward")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">All Wards</SelectItem>
+                  <SelectItem value="ALL">
+                    {t(locale, "common.allWards")}
+                  </SelectItem>
                   {data.availableWards.map((w) => (
                     <SelectItem key={w} value={w}>
-                      Ward {w}
+                      {t(locale, "common.ward")} {w}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -223,70 +237,76 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
           aria-label="Collector monthly collection KPIs"
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
-          <Card>
+          <Card className="motion-card">
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center justify-between text-xs font-semibold uppercase">
-                <span>My Collections</span>
+                <span>{t(locale, "dashboard.myCollections")}</span>
                 <Wallet className="size-4 text-primary" aria-hidden="true" />
               </CardDescription>
               <CardTitle className="tabular-nums text-2xl font-bold text-primary">
-                {formatInrFromPaise(data.cashbook.periodInflowsPaise, {
-                  showDecimals: true,
-                })}
+                {formatRupeesIn(data.cashbook.periodInflowsPaise, true)}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">
-              <span className="lang-ml block text-primary">എന്റെ ആകെ പിരിവ്</span>
+              <span className="lang-ml block text-primary">
+                {locale === "ml"
+                  ? "My Collections"
+                  : "എന്റെ ആകെ പിരിവ്"}
+              </span>
               <span className="tabular-nums">
                 {data.cashbook.receiptCount} posted receipts in{" "}
-                {currentMonthMeta.en}
+                {locale === "ml" ? currentMonthMeta.ml : currentMonthMeta.en}
               </span>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="motion-card">
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center justify-between text-xs font-semibold uppercase">
-                <span>My Cash Hand-in</span>
+                <span>{t(locale, "dashboard.myCashHandIn")}</span>
                 <Banknote className="size-4 text-success" aria-hidden="true" />
               </CardDescription>
               <CardTitle className="tabular-nums text-2xl font-bold text-foreground">
-                {formatInrFromPaise(cashInflows, { showDecimals: true })}
+                {formatRupeesIn(cashInflows, true)}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">
-              <span className="lang-ml block">ക്യാഷ് പിരിവ്</span>
+              <span className="lang-ml block">
+                {locale === "ml" ? "Cash Hand-in" : "ക്യാഷ് പിരിവ്"}
+              </span>
               <span className="tabular-nums">
                 {data.cashbook.byPaymentMethod.CASH.receiptCount} cash receipts
               </span>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="motion-card">
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center justify-between text-xs font-semibold uppercase">
-                <span>My UPI &amp; Digital</span>
+                <span>{t(locale, "dashboard.myUpiDigital")}</span>
                 <Smartphone className="size-4 text-info" aria-hidden="true" />
               </CardDescription>
               <CardTitle className="tabular-nums text-2xl font-bold text-foreground">
-                {formatInrFromPaise(upiInflows + bankInflows + chequeInflows, {
-                  showDecimals: true,
-                })}
+                {formatRupeesIn(upiInflows + bankInflows + chequeInflows, true)}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">
-              <span className="lang-ml block">യുപിഐ / ബാങ്ക് പിരിവ്</span>
+              <span className="lang-ml block">
+                {locale === "ml" ? "UPI / Bank" : "യുപിഐ / ബാങ്ക് പിരിവ്"}
+              </span>
               <span className="tabular-nums">
-                UPI: {formatInrFromPaise(upiInflows)}
+                UPI: {formatRupeesIn(upiInflows)}
               </span>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="motion-card">
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center justify-between text-xs font-semibold uppercase">
                 <span>
-                  {data.wardNo ? `Ward ${data.wardNo} Pending` : "Vari Pending"}
+                  {data.wardNo
+                    ? `${t(locale, "common.ward")} ${data.wardNo}`
+                    : t(locale, "dashboard.variPending")}
                 </span>
                 <ReceiptText
                   className="size-4 text-warning"
@@ -294,13 +314,13 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
                 />
               </CardDescription>
               <CardTitle className="tabular-nums text-2xl font-bold text-warning">
-                {formatInrFromPaise(data.dues.totalPendingPaise, {
-                  showDecimals: true,
-                })}
+                {formatRupeesIn(data.dues.totalPendingPaise, true)}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">
-              <span className="lang-ml block">മാസവരി കുടിശ്ശിക</span>
+              <span className="lang-ml block">
+                {locale === "ml" ? "Vari Pending" : "മാസവരി കുടിശ്ശിക"}
+              </span>
               <span className="tabular-nums">
                 {data.dues.unpaidCount} unpaid · {data.dues.partialCount}{" "}
                 partial · {data.dues.paidCount} paid
@@ -313,90 +333,88 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
           aria-label="Treasury reconciliation KPIs"
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
-          <Card>
+          <Card className="motion-card">
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center justify-between text-xs font-semibold uppercase">
-                <span>Opening Balance</span>
+                <span>{t(locale, "dashboard.openingBalance")}</span>
                 <Landmark className="size-4 text-primary" aria-hidden="true" />
               </CardDescription>
               <CardTitle className="tabular-nums text-2xl font-bold text-foreground">
-                {formatInrFromPaise(data.cashbook.openingBalancePaise, {
-                  showDecimals: true,
-                })}
+                {formatRupeesIn(data.cashbook.openingBalancePaise, true)}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">
-              <span className="lang-ml block">പ്രാരംഭ ബാലൻസ്</span>
+              <span className="lang-ml block">
+                {locale === "ml" ? "Opening Balance" : "പ്രാരംഭ ബാലൻസ്"}
+              </span>
               <span>As of {data.startDate} (IST)</span>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="motion-card">
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center justify-between text-xs font-semibold uppercase">
-                <span>Monthly Inflows</span>
+                <span>{t(locale, "dashboard.monthlyInflows")}</span>
                 <ArrowDownLeft
                   className="size-4 text-success"
                   aria-hidden="true"
                 />
               </CardDescription>
               <CardTitle className="tabular-nums text-2xl font-bold text-success">
-                {formatInrFromPaise(data.cashbook.periodInflowsPaise, {
-                  showDecimals: true,
-                })}
+                {formatRupeesIn(data.cashbook.periodInflowsPaise, true)}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">
-              <span className="lang-ml block">മാസത്തെ വരവ്</span>
+              <span className="lang-ml block">
+                {locale === "ml" ? "Monthly Inflows" : "മാസത്തെ വരവ്"}
+              </span>
               <span className="tabular-nums">
                 {data.cashbook.receiptCount} posted receipts
               </span>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="motion-card">
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center justify-between text-xs font-semibold uppercase">
-                <span>Monthly Outflows</span>
+                <span>{t(locale, "dashboard.monthlyOutflows")}</span>
                 <ArrowUpRight
                   className="size-4 text-destructive"
                   aria-hidden="true"
                 />
               </CardDescription>
               <CardTitle className="tabular-nums text-2xl font-bold text-destructive">
-                {formatInrFromPaise(data.cashbook.periodOutflowsPaise, {
-                  showDecimals: true,
-                })}
+                {formatRupeesIn(data.cashbook.periodOutflowsPaise, true)}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">
-              <span className="lang-ml block">മാസത്തെ ചെലവ്</span>
+              <span className="lang-ml block">
+                {locale === "ml" ? "Monthly Outflows" : "മാസത്തെ ചെലവ്"}
+              </span>
               <span className="tabular-nums">
                 {data.cashbook.expenseCount} expense vouchers
               </span>
             </CardContent>
           </Card>
 
-          <Card className="border-primary/35 bg-secondary/25">
+          <Card className="motion-card border-primary/35 bg-secondary/25">
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center justify-between text-xs font-semibold uppercase">
-                <span>Closing Balance</span>
+                <span>{t(locale, "dashboard.closingBalance")}</span>
                 <Wallet className="size-4 text-primary" aria-hidden="true" />
               </CardDescription>
               <CardTitle className="tabular-nums text-2xl font-bold text-primary">
-                {formatInrFromPaise(data.cashbook.closingBalancePaise, {
-                  showDecimals: true,
-                })}
+                {formatRupeesIn(data.cashbook.closingBalancePaise, true)}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-1 text-xs text-muted-foreground">
-              <span className="lang-ml block text-primary">അന്തിമ ബാലൻസ്</span>
+              <span className="lang-ml block text-primary">
+                {locale === "ml" ? "Closing Balance" : "അന്തിമ ബാലൻസ്"}
+              </span>
               <div className="flex items-center justify-between gap-2">
-                <span>Vari Arrears:</span>
+                <span>{t(locale, "dashboard.variArrears")}:</span>
                 <span className="tabular-nums font-semibold text-warning">
-                  {formatInrFromPaise(data.dues.totalPendingPaise, {
-                    showDecimals: true,
-                  })}
+                  {formatRupeesIn(data.dues.totalPendingPaise, true)}
                 </span>
               </div>
             </CardContent>
@@ -406,21 +424,20 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
 
       {/* Payment Mode Split + 6 V1 Fund Heads */}
       <section className="grid gap-6 lg:grid-cols-2">
-        {/* Cash vs UPI / Digital Split */}
-        <Card>
+        <Card className="motion-card">
           <CardHeader>
             <CardTitle className="text-base">
               {isCollector
-                ? "My Collection Mode Split (Cash vs UPI)"
-                : "Cash vs UPI & Bank Split"}
+                ? t(locale, "dashboard.modeSplitCollector")
+                : t(locale, "dashboard.modeSplitTreasury")}
             </CardTitle>
             <CardDescription className="lang-ml">
-              പെയ്മെന്റ് മോഡ് അടിസ്ഥാനത്തിലുള്ള കണക്ക് (
-              {currentMonthMeta.ml} {data.year})
+              {locale === "ml"
+                ? `${currentMonthMeta.en} ${data.year}`
+                : `പെയ്മെന്റ് മോഡ് അടിസ്ഥാനത്തിലുള്ള കണക്ക് (${currentMonthMeta.ml} ${data.year})`}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Proportional Visual Bar */}
             <div className="space-y-1.5">
               <div
                 className="flex h-3 w-full overflow-hidden rounded-full bg-muted"
@@ -454,7 +471,7 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
               <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-2.5 rounded-full bg-primary" />
-                  Cash {pct(cashInflows)}%
+                  {t(locale, "payment.CASH")} {pct(cashInflows)}%
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-2.5 rounded-full bg-info" />
@@ -462,88 +479,101 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-2.5 rounded-full bg-accent" />
-                  Bank {pct(bankInflows)}%
+                  {locale === "ml" ? "ബാങ്ക്" : "Bank"} {pct(bankInflows)}%
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-2.5 rounded-full bg-warning" />
-                  Cheque {pct(chequeInflows)}%
+                  {t(locale, "payment.CHEQUE")} {pct(chequeInflows)}%
                 </span>
               </div>
             </div>
 
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Mode</TableHead>
-                  <TableHead className="text-right">Inflows</TableHead>
-                  {!isCollector && (
-                    <>
-                      <TableHead className="text-right">Outflows</TableHead>
-                      <TableHead className="text-right">Closing</TableHead>
-                    </>
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {PAYMENT_ORDER.map((method) => {
-                  const row = data.cashbook.byPaymentMethod[method];
-                  return (
-                    <TableRow key={method}>
-                      <TableCell>
-                        <div className="font-medium text-foreground">
-                          {PAYMENT_LABELS[method].en}
-                        </div>
-                        <div className="lang-ml text-xs text-muted-foreground">
-                          {PAYMENT_LABELS[method].ml}
-                        </div>
-                      </TableCell>
-                      <TableCell className="tabular-nums text-right font-medium text-success">
-                        {formatInrFromPaise(row.inflowsPaise, {
-                          showDecimals: true,
-                        })}
-                      </TableCell>
-                      {!isCollector && (
-                        <>
-                          <TableCell className="tabular-nums text-right text-destructive">
-                            {formatInrFromPaise(row.outflowsPaise, {
-                              showDecimals: true,
-                            })}
-                          </TableCell>
-                          <TableCell className="tabular-nums text-right font-semibold text-foreground">
-                            {formatInrFromPaise(row.closingBalancePaise, {
-                              showDecimals: true,
-                            })}
-                          </TableCell>
-                        </>
-                      )}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t(locale, "dashboard.mode")}</TableHead>
+                    <TableHead className="text-right">
+                      {t(locale, "dashboard.inflows")}
+                    </TableHead>
+                    {!isCollector && (
+                      <>
+                        <TableHead className="text-right">
+                          {t(locale, "dashboard.outflows")}
+                        </TableHead>
+                        <TableHead className="text-right">
+                          {t(locale, "dashboard.closing")}
+                        </TableHead>
+                      </>
+                    )}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {PAYMENT_ORDER.map((method) => {
+                    const row = data.cashbook.byPaymentMethod[method];
+                    return (
+                      <TableRow key={method}>
+                        <TableCell>
+                          <div className="font-medium text-foreground">
+                            {locale === "ml"
+                              ? PAYMENT_LABELS[method].ml
+                              : PAYMENT_LABELS[method].en}
+                          </div>
+                          <div className="lang-ml text-xs text-muted-foreground">
+                            {locale === "ml"
+                              ? PAYMENT_LABELS[method].en
+                              : PAYMENT_LABELS[method].ml}
+                          </div>
+                        </TableCell>
+                        <TableCell className="tabular-nums text-right font-medium text-success">
+                          {formatRupeesIn(row.inflowsPaise, true)}
+                        </TableCell>
+                        {!isCollector && (
+                          <>
+                            <TableCell className="tabular-nums text-right text-destructive">
+                              {formatRupeesIn(row.outflowsPaise, true)}
+                            </TableCell>
+                            <TableCell className="tabular-nums text-right font-semibold text-foreground">
+                              {formatRupeesIn(row.closingBalancePaise, true)}
+                            </TableCell>
+                          </>
+                        )}
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
 
-        {/* 6 Locked V1 Fund Categories */}
-        <Card>
+        <Card className="motion-card">
           <CardHeader>
             <CardTitle className="text-base">
-              6 V1 Fund Heads Breakdown
+              {t(locale, "dashboard.fundBreakdown")}
             </CardTitle>
             <CardDescription className="lang-ml">
-              ആറ് മഹല്ല് ഫണ്ട് വിഭാഗങ്ങളുടെ പ്രതിമാസ വിവരണം
+              {locale === "ml"
+                ? "Monthly breakdown across all 6 Mahallu funds"
+                : "ആറ് മഹല്ല് ഫണ്ട് വിഭാഗങ്ങളുടെ പ്രതിമാസ വിവരണം"}
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Fund Category</TableHead>
-                  <TableHead className="text-right">Inflows</TableHead>
+                  <TableHead>{t(locale, "dashboard.fundCategory")}</TableHead>
+                  <TableHead className="text-right">
+                    {t(locale, "dashboard.inflows")}
+                  </TableHead>
                   {!isCollector && (
                     <>
-                      <TableHead className="text-right">Outflows</TableHead>
-                      <TableHead className="text-right">Net</TableHead>
+                      <TableHead className="text-right">
+                        {t(locale, "dashboard.outflows")}
+                      </TableHead>
+                      <TableHead className="text-right">
+                        {t(locale, "dashboard.net")}
+                      </TableHead>
                     </>
                   )}
                 </TableRow>
@@ -553,28 +583,22 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
                   <TableRow key={fund.code}>
                     <TableCell>
                       <div className="font-medium text-foreground">
-                        {fund.nameEn}
+                        {locale === "ml" ? fund.nameMl : fund.nameEn}
                       </div>
                       <div className="lang-ml text-xs text-muted-foreground">
-                        {fund.nameMl}
+                        {locale === "ml" ? fund.nameEn : fund.nameMl}
                       </div>
                     </TableCell>
                     <TableCell className="tabular-nums text-right font-medium text-success">
-                      {formatInrFromPaise(fund.inflowsPaise, {
-                        showDecimals: true,
-                      })}
+                      {formatRupeesIn(fund.inflowsPaise, true)}
                     </TableCell>
                     {!isCollector && (
                       <>
                         <TableCell className="tabular-nums text-right text-destructive">
-                          {formatInrFromPaise(fund.outflowsPaise, {
-                            showDecimals: true,
-                          })}
+                          {formatRupeesIn(fund.outflowsPaise, true)}
                         </TableCell>
                         <TableCell className="tabular-nums text-right font-semibold text-foreground">
-                          {formatInrFromPaise(fund.netPaise, {
-                            showDecimals: true,
-                          })}
+                          {formatRupeesIn(fund.netPaise, true)}
                         </TableCell>
                       </>
                     )}
@@ -592,19 +616,18 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
           <div>
             <CardTitle className="text-base">
               {isCollector
-                ? "My Recent Receipts Stream"
-                : "Monthly Cashbook Stream"}
+                ? t(locale, "dashboard.streamCollector")
+                : t(locale, "dashboard.streamTreasury")}
             </CardTitle>
             <CardDescription>
-              Reconciled 1:1 with Monthly &amp; Yearly Cashbook (IST half-open
-              bounds {data.startDate} to &lt; {data.endDate}).
+              IST bounds {data.startDate} to &lt; {data.endDate}.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" asChild>
               <Link href="/reports">
                 <FileBarChart2 className="size-4" aria-hidden="true" />
-                Full Reports
+                {t(locale, "dashboard.fullReports")}
               </Link>
             </Button>
             {!isCollector && (
@@ -614,17 +637,16 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
                   download
                 >
                   <Download className="size-4" aria-hidden="true" />
-                  Export PDF
+                  {t(locale, "dashboard.exportPdf")}
                 </a>
               </Button>
             )}
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="overflow-x-auto">
           {data.recentStream.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-              No posted ledger entries recorded for {currentMonthMeta.en}{" "}
-              {data.year}.
+              {t(locale, "dashboard.emptyStream")}
             </div>
           ) : (
             <Table>
@@ -634,9 +656,13 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
                   <TableHead>Ref #</TableHead>
                   <TableHead>Member / Voucher</TableHead>
                   <TableHead>Fund / Category</TableHead>
-                  <TableHead>Mode</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  {!isCollector && <TableHead className="text-right">PDF</TableHead>}
+                  <TableHead>{t(locale, "dashboard.mode")}</TableHead>
+                  <TableHead className="text-right">
+                    {t(locale, "receipt.amount")}
+                  </TableHead>
+                  {!isCollector && (
+                    <TableHead className="text-right">PDF</TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -645,7 +671,7 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
                   return (
                     <TableRow key={`${entry.entryType}-${entry.id}`}>
                       <TableCell className="tabular-nums whitespace-nowrap text-xs">
-                        {formatDateIst(entry.date, "en")}
+                        {formatDateIst(entry.date, locale)}
                       </TableCell>
                       <TableCell className="tabular-nums whitespace-nowrap">
                         <Badge variant={isReceipt ? "secondary" : "outline"}>
@@ -654,9 +680,11 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
                       </TableCell>
                       <TableCell>
                         <div className="font-medium text-foreground">
-                          {entry.partyOrTitle}
+                          {locale === "ml" && entry.partyOrTitleMl
+                            ? entry.partyOrTitleMl
+                            : entry.partyOrTitle}
                         </div>
-                        {entry.partyOrTitleMl && (
+                        {entry.partyOrTitleMl && locale === "en" && (
                           <div className="lang-ml text-xs text-muted-foreground">
                             {entry.partyOrTitleMl}
                           </div>
@@ -666,7 +694,9 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
                         {entry.categorySummaryEn}
                       </TableCell>
                       <TableCell className="text-xs">
-                        {PAYMENT_LABELS[entry.paymentMethod].en}
+                        {locale === "ml"
+                          ? PAYMENT_LABELS[entry.paymentMethod].ml
+                          : PAYMENT_LABELS[entry.paymentMethod].en}
                       </TableCell>
                       <TableCell
                         className={cn(
@@ -675,8 +705,8 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
                         )}
                       >
                         {isReceipt
-                          ? `+${formatInrFromPaise(entry.inflowPaise, { showDecimals: true })}`
-                          : `-${formatInrFromPaise(entry.outflowPaise, { showDecimals: true })}`}
+                          ? `+${formatRupeesIn(entry.inflowPaise, true)}`
+                          : `-${formatRupeesIn(entry.outflowPaise, true)}`}
                       </TableCell>
                       {!isCollector && (
                         <TableCell className="text-right">
@@ -687,11 +717,16 @@ export function DashboardClient({ initialData, actor }: DashboardClientProps) {
                                 download
                                 aria-label={`Download PDF for ${entry.referenceNumber}`}
                               >
-                                <Download className="size-3.5" aria-hidden="true" />
+                                <Download
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
                               </a>
                             </Button>
                           ) : (
-                            <span className="text-xs text-muted-foreground">—</span>
+                            <span className="text-xs text-muted-foreground">
+                              —
+                            </span>
                           )}
                         </TableCell>
                       )}

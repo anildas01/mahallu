@@ -374,6 +374,16 @@ export const recordBatchReceiptsSchema = z.object({
 
 export type RecordBatchReceiptsInput = z.input<typeof recordBatchReceiptsSchema>;
 
+export const getReceiptDetailSchema = z.object({
+  receiptId: z
+    .number({ error: "Receipt ID must be a positive integer." })
+    .int("Receipt ID must be a positive integer.")
+    .positive("Receipt ID must be a positive integer.")
+    .max(Number.MAX_SAFE_INTEGER, "Receipt ID exceeds safe integer bounds."),
+});
+
+export type GetReceiptDetailInput = z.input<typeof getReceiptDetailSchema>;
+
 export const voidReceiptSchema = z.object({
   receiptId: z
     .number()
