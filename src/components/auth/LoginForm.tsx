@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { usePreferences } from "@/components/providers/PreferencesProvider";
@@ -16,7 +15,6 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ nextPath }: LoginFormProps) {
-  const router = useRouter();
   const { locale } = usePreferences();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -86,8 +84,8 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           ? "മഹല്ല് ഫണ്ടിലേക്ക് സ്വാഗതം."
           : "Signed in to Mahallu Fund.",
       );
-      router.replace(safeDestination);
-      router.refresh();
+      // Single clean full-page navigation avoids double RSC dashboard fetch.
+      window.location.replace(safeDestination);
     } catch {
       setErrorMessage(
         locale === "ml"

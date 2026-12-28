@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
@@ -100,59 +101,77 @@ async function readClientIpFromHeaders(): Promise<string | null> {
   }
 }
 
-function getDefaultSessionDependencies(): SessionDependencies {
-  return {
-    async getRawSession(): Promise<RawAuthSession | null> {
-      const reqHeaders = await headers();
-      const result = await auth.api.getSession({ headers: reqHeaders });
-      if (!result || !result.session || !result.user) {
-        return null;
-      }
-      return result as RawAuthSession;
-    },
-    async findUserById(userId: string): Promise<LiveUserRecord | null> {
-      const rows = await db
-        .select({
-          id: users.id,
-          username: users.username,
-          email: users.email,
-          name: users.name,
-          role: users.role,
-          collectorCode: users.collectorCode,
-          isActive: users.isActive,
-          banned: users.banned,
-        })
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1);
+/**
+ * Request-scoped React `cache()` verification of the active session + user row
+ * via ONE single JOIN query against PostgreSQL.
+ *
+ * Strictly scoped to a single HTTP request (never shared across requests), so
+ * revoked sessions and disabled users are rejected immediately on the next request
+ * while Layout + Page + Server Actions avoid repeating redundant DB round-trips.
+ */
+const resolveLiveSessionForCurrentRequest = cache(
+  async (): Promise<{
+    user: LiveUserRecord;
+    session: LiveSessionRecord;
+  } | null> => {
+    const reqHeaders = await headers();
+    const cookieHeader = reqHeaders.get("cookie") ?? "";
+    if (!cookieHeader.includes("better-auth.session_token")) {
+      return null;
+    }
 
-      return rows[0] ?? null;
-    },
-    async findSessionById(sessionId: string): Promise<LiveSessionRecord | null> {
-      const rows = await db
-        .select({
-          id: sessions.id,
-          userId: sessions.userId,
-          expiresAt: sessions.expiresAt,
-        })
-        .from(sessions)
-        .where(eq(sessions.id, sessionId))
-        .limit(1);
+    const result = await auth.api.getSession({ headers: reqHeaders });
+    if (!result?.session?.id || !result?.user?.id) {
+      return null;
+    }
 
-      return rows[0] ?? null;
-    },
-    getClientIp: readClientIpFromHeaders,
-  };
-}
+    const rows = await db
+      .select({
+        sessionId: sessions.id,
+        sessionUserId: sessions.userId,
+        sessionExpiresAt: sessions.expiresAt,
+        userId: users.id,
+        username: users.username,
+        email: users.email,
+        name: users.name,
+        role: users.role,
+        collectorCode: users.collectorCode,
+        isActive: users.isActive,
+        banned: users.banned,
+      })
+      .from(sessions)
+      .innerJoin(users, eq(users.id, sessions.userId))
+      .where(eq(sessions.id, result.session.id))
+      .limit(1);
 
-function resolveSessionDependencies(): SessionDependencies {
-  return testSessionDepsOverride ?? getDefaultSessionDependencies();
-}
+    const row = rows[0];
+    if (!row || row.sessionUserId !== result.user.id) {
+      return null;
+    }
+
+    return {
+      session: {
+        id: row.sessionId,
+        userId: row.sessionUserId,
+        expiresAt: row.sessionExpiresAt,
+      },
+      user: {
+        id: row.userId,
+        username: row.username,
+        email: row.email,
+        name: row.name,
+        role: row.role,
+        collectorCode: row.collectorCode,
+        isActive: row.isActive,
+        banned: row.banned,
+      },
+    };
+  },
+);
 
 export async function getRequestClientIp(): Promise<string | null> {
-  const deps = resolveSessionDependencies();
-  if (deps.getClientIp) {
-    return deps.getClientIp();
+  if (testSessionDepsOverride?.getClientIp) {
+    return testSessionDepsOverride.getClientIp();
   }
   return readClientIpFromHeaders();
 }
@@ -169,28 +188,48 @@ export async function requireSession(
   requestId?: string,
 ): Promise<RequireSessionResult> {
   const reqId = requestId ?? globalThis.crypto.randomUUID();
-  const deps = resolveSessionDependencies();
 
-  const rawSession = await deps.getRawSession();
-  if (!rawSession?.session?.id || !rawSession?.user?.id) {
-    return {
-      ok: false,
-      error: {
-        code: "UNAUTHORIZED",
-        message: "Authentication required.",
-        requestId: reqId,
-      },
-    };
+  let liveUser: LiveUserRecord | null = null;
+  let liveSession: LiveSessionRecord | null = null;
+  let rawUserId: string | null = null;
+
+  if (testSessionDepsOverride) {
+    const rawSession = await testSessionDepsOverride.getRawSession();
+    if (!rawSession?.session?.id || !rawSession?.user?.id) {
+      return {
+        ok: false,
+        error: {
+          code: "UNAUTHORIZED",
+          message: "Authentication required.",
+          requestId: reqId,
+        },
+      };
+    }
+    rawUserId = rawSession.user.id;
+    [liveUser, liveSession] = await Promise.all([
+      testSessionDepsOverride.findUserById(rawSession.user.id),
+      testSessionDepsOverride.findSessionById(rawSession.session.id),
+    ]);
+  } else {
+    const resolved = await resolveLiveSessionForCurrentRequest();
+    if (!resolved) {
+      return {
+        ok: false,
+        error: {
+          code: "UNAUTHORIZED",
+          message: "Authentication required.",
+          requestId: reqId,
+        },
+      };
+    }
+    liveUser = resolved.user;
+    liveSession = resolved.session;
+    rawUserId = resolved.user.id;
   }
-
-  const [liveUser, liveSession] = await Promise.all([
-    deps.findUserById(rawSession.user.id),
-    deps.findSessionById(rawSession.session.id),
-  ]);
 
   if (
     !liveSession ||
-    liveSession.userId !== rawSession.user.id ||
+    liveSession.userId !== rawUserId ||
     new Date(liveSession.expiresAt).getTime() <= Date.now()
   ) {
     return {

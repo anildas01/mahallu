@@ -2,11 +2,12 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: "/",
     name: "Mahallu Fund",
     short_name: "Mahallu Fund",
     description:
       "Mahallu community treasury, monthly vari ledger, receipts, and financial reports.",
-    start_url: "/dashboard",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     background_color: "#F8FAFC",

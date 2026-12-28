@@ -11,7 +11,7 @@ const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 const INSECURE_SSL_MODES = new Set(["disable", "allow", "prefer", "no-verify"]);
 
 export const DB_POOL_DEFAULTS = {
-  max: 5,
+  max: 8,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 10_000,
 } as const;

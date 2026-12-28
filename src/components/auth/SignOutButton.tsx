@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Button } from "@/components/ui/button";
-import { authClient } from "@/lib/auth-client";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -19,19 +17,26 @@ export function SignOutButton({
   compact = false,
   className,
 }: SignOutButtonProps) {
-  const router = useRouter();
   const { locale } = usePreferences();
   const [isPending, setIsPending] = useState(false);
 
   async function handleSignOut() {
+    if (isPending) return;
     setIsPending(true);
     try {
-      await authClient.signOut();
+      const response = await fetch("/api/logout", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw new Error("Logout request failed");
+      }
       toast.success(
         locale === "ml" ? "സുരക്ഷിതമായി ലോഗ് ഔട്ട് ചെയ്തു." : "Signed out.",
       );
-      router.replace("/login");
-      router.refresh();
+      // Full-page navigation clears Next.js client router cache & stale cookies cleanly.
+      window.location.replace("/login");
     } catch {
       toast.error(
         locale === "ml"
