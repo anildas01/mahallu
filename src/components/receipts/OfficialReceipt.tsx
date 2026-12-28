@@ -37,12 +37,15 @@ export interface OfficialReceiptProps {
 
 export function OfficialReceipt({
   receipt,
-  initialLang = "bilingual",
+  initialLang,
   canDownloadPdf = true,
   className,
 }: OfficialReceiptProps) {
   const { locale } = usePreferences();
-  const [lang, setLang] = useState<ReceiptLang>(initialLang);
+  const [overrideLang, setOverrideLang] = useState<ReceiptLang | null>(
+    initialLang ?? null,
+  );
+  const lang: ReceiptLang = overrideLang ?? locale;
   const [printFormat, setPrintFormat] = useState<PrintFormat>("a5");
 
   const org = receipt.organization;
@@ -74,15 +77,15 @@ export function OfficialReceipt({
         >
           {(
             [
-              { id: "bilingual", label: "EN | മല" },
               { id: "en", label: "English" },
               { id: "ml", label: "മലയാളം" },
+              { id: "bilingual", label: "EN + ML" },
             ] as const
           ).map((option) => (
             <button
               key={option.id}
               type="button"
-              onClick={() => setLang(option.id)}
+              onClick={() => setOverrideLang(option.id)}
               aria-pressed={lang === option.id}
               className={cn(
                 "min-h-9 cursor-pointer rounded-md px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
@@ -174,7 +177,13 @@ export function OfficialReceipt({
                 {isVoided ? (
                   <>
                     <FileWarning className="size-3" aria-hidden="true" />
-                    <span>VOIDED / റദ്ദാക്കിയത്</span>
+                    <span>
+                      {lang === "ml"
+                        ? t("ml", "receipt.voided")
+                        : lang === "en"
+                          ? t("en", "receipt.voided")
+                          : `${t("en", "receipt.voided")} / ${t("ml", "receipt.voided")}`}
+                    </span>
                   </>
                 ) : (
                   <>
@@ -206,8 +215,11 @@ export function OfficialReceipt({
               className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive"
             >
               <p className="font-bold">
-                VOIDED RECEIPT{" "}
-                <span className="lang-ml">/ റദ്ദാക്കിയ രസീത്</span>
+                {lang === "ml"
+                  ? "റദ്ദാക്കിയ രസീത്"
+                  : lang === "en"
+                    ? "VOIDED RECEIPT"
+                    : "VOIDED RECEIPT / റദ്ദാക്കിയ രസീത്"}
               </p>
               {receipt.voidReason && (
                 <p className="mt-0.5">Reason: {receipt.voidReason}</p>
@@ -234,8 +246,10 @@ export function OfficialReceipt({
                     : `${t("en", "receipt.receivedFrom")} / ${t("ml", "receipt.receivedFrom")}`}
               </dt>
               <dd className="mt-0.5 font-semibold text-foreground">
-                {receipt.member.nameEn}
-                {receipt.member.nameMl && (
+                {lang === "ml" && receipt.member.nameMl
+                  ? receipt.member.nameMl
+                  : receipt.member.nameEn}
+                {lang === "bilingual" && receipt.member.nameMl && (
                   <span className="lang-ml block text-xs font-medium text-primary">
                     {receipt.member.nameMl}
                   </span>
@@ -257,8 +271,10 @@ export function OfficialReceipt({
                     : `${t("en", "receipt.houseWard")} / ${t("ml", "receipt.houseWard")}`}
               </dt>
               <dd className="mt-0.5 font-semibold text-foreground">
-                {receipt.member.houseNameEn}
-                {receipt.member.houseNameMl && (
+                {lang === "ml" && receipt.member.houseNameMl
+                  ? receipt.member.houseNameMl
+                  : receipt.member.houseNameEn}
+                {lang === "bilingual" && receipt.member.houseNameMl && (
                   <span className="lang-ml block text-xs font-medium text-primary">
                     {receipt.member.houseNameMl}
                   </span>

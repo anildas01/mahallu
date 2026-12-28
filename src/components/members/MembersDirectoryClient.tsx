@@ -9,7 +9,6 @@ import {
   Loader2,
   Phone,
   Search,
-  ShieldCheck,
   Users,
   X,
 } from "lucide-react";
@@ -225,23 +224,11 @@ export function MembersDirectoryClient({
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="success" className="tabular-nums">
-              <Users className="size-3" aria-hidden="true" />
-              {directory.totalCount} {t(locale, "members.members")}
-            </Badge>
-            <Badge variant="secondary">
-              <ShieldCheck className="size-3" aria-hidden="true" />
-              {locale === "ml" ? "ഫോൺ സുരക്ഷ സജീവം" : "Privacy Protected"}
-            </Badge>
-          </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
             {t(locale, "members.title")}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            {locale === "ml"
-              ? "മഹല്ല് കുടുംബങ്ങളും അംഗങ്ങളും പ്രതിമാസ വരി നിരക്കുകളും"
-              : "Household register, monthly vari schedules, and member ledgers"}
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {directory.totalCount} {t(locale, "members.members")}
           </p>
         </div>
 
@@ -452,15 +439,10 @@ export function MembersDirectoryClient({
                                   variant="secondary"
                                   className="text-[11px]"
                                 >
-                                  DPDP Anonymized
+                                  Anonymized
                                 </Badge>
                               )}
                             </div>
-                            {member.nameMl && locale === "en" && (
-                              <span className="lang-ml text-xs text-muted-foreground">
-                                {member.nameMl}
-                              </span>
-                            )}
                           </div>
                         </TableCell>
 
@@ -471,11 +453,6 @@ export function MembersDirectoryClient({
                                 ? member.houseNameMl
                                 : member.houseNameEn}
                             </span>
-                            {member.houseNameMl && locale === "en" && (
-                              <span className="lang-ml text-xs text-muted-foreground">
-                                {member.houseNameMl}
-                              </span>
-                            )}
                             <span className="text-xs text-muted-foreground tabular-nums">
                               {member.wardNo
                                 ? `${t(locale, "common.ward")} ${member.wardNo}`
@@ -556,11 +533,6 @@ export function MembersDirectoryClient({
                             ? member.nameMl
                             : member.nameEn}
                         </Link>
-                        {member.nameMl && locale === "en" && (
-                          <p className="lang-ml truncate text-xs text-muted-foreground">
-                            {member.nameMl}
-                          </p>
-                        )}
                       </div>
                       <Badge variant={getStatusBadgeVariant(member.status)}>
                         {locale === "ml"

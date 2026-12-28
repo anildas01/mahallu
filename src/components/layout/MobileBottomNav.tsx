@@ -18,6 +18,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { InstallAppButton } from "@/components/layout/InstallAppButton";
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { t, type TranslationKey } from "@/lib/i18n";
 import { ALL_ROLES, type Role } from "@/lib/rbac";
@@ -212,6 +213,9 @@ export function MobileBottomNav({ role }: MobileBottomNavProps) {
                   </Link>
                 );
               })}
+            </div>
+            <div className="mt-3 border-t border-border pt-3">
+              <InstallAppButton variant="mobile-menu" />
             </div>
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>

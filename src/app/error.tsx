@@ -25,11 +25,6 @@ export default function RootError({ error, reset }: RootErrorProps) {
           <h1 className="text-xl font-bold text-foreground">
             {t(locale, "common.errorTitle")}
           </h1>
-          <p className="lang-ml text-sm font-medium text-primary">
-            {locale === "ml"
-              ? "Something went wrong"
-              : "എന്തോ പിശക് സംഭവിച്ചു"}
-          </p>
           <p className="text-sm text-muted-foreground">
             {t(locale, "common.errorDesc")}
           </p>

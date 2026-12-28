@@ -136,23 +136,70 @@ export function buildEmbeddedFontFaceCss(): string {
   return cachedEmbeddedFontsCss;
 }
 
+export class PdfRendererUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PdfRendererUnavailableError";
+  }
+}
+
 /**
- * Detects a locally installed Chromium / Chrome / Microsoft Edge binary for
- * `playwright-core` server-side PDF rendering.
+ * Resolves Chromium executable + launch args for both local dev (Chrome/Edge)
+ * and Vercel Serverless Linux (`@sparticuz/chromium`).
  */
-export function resolveChromiumExecutablePath(): string {
+export async function resolveChromiumLaunchConfig(): Promise<{
+  executablePath: string;
+  args: string[];
+}> {
+  const defaultArgs = [
+    "--no-sandbox",
+    "--disable-setuid-sandbox",
+    "--disable-dev-shm-usage",
+    "--disable-extensions",
+    "--disable-background-networking",
+    "--font-render-hinting=none",
+  ];
+
+  // 1. Explicit environment override
   const envCandidates = [
     process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     process.env.CHROME_PATH,
     process.env.EDGE_PATH,
   ];
-
   for (const candidate of envCandidates) {
     if (candidate && candidate.trim() && existsSync(candidate.trim())) {
-      return candidate.trim();
+      return { executablePath: candidate.trim(), args: defaultArgs };
     }
   }
 
+  // 2. Vercel / Linux serverless runtime -> @sparticuz/chromium
+  if (
+    process.env.VERCEL ||
+    process.env.AWS_LAMBDA_FUNCTION_VERSION ||
+    process.platform === "linux"
+  ) {
+    try {
+      const sparticuz = await import("@sparticuz/chromium");
+      const chromiumPkg = sparticuz.default ?? sparticuz;
+      const serverlessPath = await chromiumPkg.executablePath();
+      if (serverlessPath && existsSync(serverlessPath)) {
+        return {
+          executablePath: serverlessPath,
+          args: Array.from(
+            new Set([
+              ...(chromiumPkg.args ?? []),
+              ...defaultArgs,
+              "--disable-gpu",
+            ]),
+          ),
+        };
+      }
+    } catch {
+      // Fall through to local Linux browser paths below
+    }
+  }
+
+  // 3. Local Chrome / Edge / Chromium installations
   const platformCandidates: string[] = [];
   if (process.platform === "win32") {
     const localAppData = process.env.LOCALAPPDATA ?? "";
@@ -187,21 +234,21 @@ export function resolveChromiumExecutablePath(): string {
 
   for (const candidate of platformCandidates) {
     if (existsSync(candidate)) {
-      return candidate;
+      return { executablePath: candidate, args: defaultArgs };
     }
   }
 
   try {
     const bundled = chromium.executablePath();
     if (bundled && existsSync(bundled)) {
-      return bundled;
+      return { executablePath: bundled, args: defaultArgs };
     }
   } catch {
-    // Fall through to descriptive error below.
+    // Fall through to descriptive unavailable error
   }
 
-  throw new Error(
-    "No Chromium/Chrome/Edge executable found for PDF generation. Set PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH.",
+  throw new PdfRendererUnavailableError(
+    "Server PDF rendering is unavailable in this environment. Use the browser Print A5 / Thermal option instead.",
   );
 }
 
@@ -514,13 +561,13 @@ function buildReceiptHtml(receipt: ReceiptExportData, lang: PdfLang): string {
   <div class="sheet">
     <div class="crest-header">
       <div>
-        <h1 class="crest-title">${escapeHtml(org.mahalluNameEn)}</h1>
-        <p class="crest-subtitle ml" data-ml-sample="true">${escapeHtml(org.mahalluNameMl)}</p>
-        <p class="crest-addr">${escapeHtml(org.addressEn)} · <span class="ml">${escapeHtml(org.addressMl)}</span>${org.registrationNo ? ` · Reg: ${escapeHtml(org.registrationNo)}` : ""}</p>
+        ${lang !== "ml" ? `<h1 class="crest-title">${escapeHtml(org.mahalluNameEn)}</h1>` : ""}
+        ${lang !== "en" ? `<p class="crest-subtitle ml" data-ml-sample="true">${escapeHtml(org.mahalluNameMl)}</p>` : ""}
+        <p class="crest-addr">${lang === "ml" ? `<span class="ml">${escapeHtml(org.addressMl)}</span>` : lang === "en" ? escapeHtml(org.addressEn) : `${escapeHtml(org.addressEn)} · <span class="ml">${escapeHtml(org.addressMl)}</span>`}${org.registrationNo ? ` · Reg: ${escapeHtml(org.registrationNo)}` : ""}</p>
       </div>
       <div style="text-align:right">
         <span class="badge ${receipt.status === "VOIDED" ? "badge-void" : "badge-posted"}">
-          ${receipt.status === "VOIDED" ? "VOIDED / റദ്ദാക്കിയത്" : "OFFICIAL RECEIPT / ഔദ്യോഗിക രസീത്"}
+          ${receipt.status === "VOIDED" ? bilingualLabel("VOIDED", "റദ്ദാക്കിയത്", lang) : bilingualLabel("OFFICIAL RECEIPT", "ഔദ്യോഗിക രസീത്", lang)}
         </span>
         <div style="margin-top:6px;font-size:13px;font-weight:700" class="num">${escapeHtml(receiptDisplay)}</div>
         <div style="font-size:9px;color:#d1fae5">Book ${receipt.bookNo} / Page ${receipt.pageNo}</div>
@@ -534,28 +581,28 @@ function buildReceiptHtml(receipt: ReceiptExportData, lang: PdfLang): string {
         <div>
           <div class="meta-label">${bilingualLabel("Received From", "പേര്", lang)}</div>
           <div class="meta-value">
-            ${escapeHtml(receipt.member.nameEn)}
-            ${receipt.member.nameMl ? `<div class="ml" style="font-size:10.5px;color:#065f46">${escapeHtml(receipt.member.nameMl)}</div>` : ""}
+            ${lang === "ml" && receipt.member.nameMl ? `<span class="ml">${escapeHtml(receipt.member.nameMl)}</span>` : escapeHtml(receipt.member.nameEn)}
+            ${lang === "bilingual" && receipt.member.nameMl ? `<div class="ml" style="font-size:10.5px;color:#065f46">${escapeHtml(receipt.member.nameMl)}</div>` : ""}
           </div>
         </div>
         <div>
           <div class="meta-label">${bilingualLabel("House & Ward", "വീട്ടുപേര് & വാർഡ്", lang)}</div>
           <div class="meta-value">
-            ${escapeHtml(receipt.member.houseNameEn)}
-            ${receipt.member.houseNameMl ? `<span class="ml" style="color:#065f46"> (${escapeHtml(receipt.member.houseNameMl)})</span>` : ""}
+            ${lang === "ml" && receipt.member.houseNameMl ? `<span class="ml">${escapeHtml(receipt.member.houseNameMl)}</span>` : escapeHtml(receipt.member.houseNameEn)}
+            ${lang === "bilingual" && receipt.member.houseNameMl ? `<span class="ml" style="color:#065f46"> (${escapeHtml(receipt.member.houseNameMl)})</span>` : ""}
             <div style="font-size:9.5px;color:#475e56">
               ${receipt.member.wardNo ? `Ward ${escapeHtml(receipt.member.wardNo)}` : ""}${receipt.member.houseNo ? ` · House #${escapeHtml(receipt.member.houseNo)}` : ""}${receipt.member.memberCode ? ` · ${escapeHtml(receipt.member.memberCode)}` : ""}
             </div>
           </div>
         </div>
         <div>
-          <div class="meta-label">${bilingualLabel("Receipt Date (IST)", "തീയതി", lang)}</div>
-          <div class="meta-value">${escapeHtml(formatDateIst(receipt.paidDate, "en"))}</div>
+          <div class="meta-label">${bilingualLabel("Receipt Date", "തീയതി", lang)}</div>
+          <div class="meta-value">${escapeHtml(formatDateIst(receipt.paidDate, lang === "ml" ? "ml" : "en"))}</div>
         </div>
         <div>
           <div class="meta-label">${bilingualLabel("Payment Mode", "പണമടച്ച രീതി", lang)}</div>
           <div class="meta-value">
-            ${escapeHtml(modeMeta.en)} <span class="ml sep">(${escapeHtml(modeMeta.ml)})</span>
+            ${bilingualLabel(modeMeta.en, modeMeta.ml, lang)}
             ${receipt.utrReference ? `<div style="font-size:9.5px;color:#475e56">Ref/UTR: ${escapeHtml(receipt.utrReference)}</div>` : ""}
           </div>
         </div>
@@ -766,7 +813,7 @@ function buildCashbookHtml(payload: CashbookPdfPayload, lang: PdfLang): string {
         </tbody>
       </table>
 
-      <div class="section-title">${bilingualLabel("V1 Fund Heads Breakdown", "ഫണ്ട് വിഭാഗങ്ങൾ", lang)}</div>
+      <div class="section-title">${bilingualLabel("Fund Categories Breakdown", "ഫണ്ട് വിഭാഗങ്ങൾ", lang)}</div>
       <table>
         <thead>
           <tr>
@@ -785,8 +832,8 @@ function buildCashbookHtml(payload: CashbookPdfPayload, lang: PdfLang): string {
       ${entriesTableHtml}
 
       <div class="footer">
-        <div>Mahallu Fund v2 Audit Cashbook · Zero-variance SQL CTE Engine</div>
-        <div>Grievance Officer: ${escapeHtml(org.grievanceOfficerName)}</div>
+        <div>Mahallu Fund Official Cashbook Statement</div>
+        <div>${escapeHtml(org.mahalluNameEn)}</div>
       </div>
     </div>
   </div>`;
@@ -1041,18 +1088,11 @@ async function getPdfBrowser(): Promise<Browser> {
     cachedBrowserPromise = null;
   }
 
-  const executablePath = resolveChromiumExecutablePath();
+  const { executablePath, args } = await resolveChromiumLaunchConfig();
   cachedBrowserPromise = chromium.launch({
     executablePath,
     headless: true,
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-extensions",
-      "--disable-background-networking",
-      "--font-render-hinting=none",
-    ],
+    args,
   });
 
   try {

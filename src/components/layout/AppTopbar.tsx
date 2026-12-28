@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Plus } from "lucide-react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { CommandSearchDialog } from "@/components/layout/CommandSearchDialog";
+import { InstallAppButton } from "@/components/layout/InstallAppButton";
 import { MahalluBrandMark } from "@/components/layout/MahalluBrandMark";
 import { ThemeLangControls } from "@/components/layout/ThemeLangControls";
 import { usePreferences } from "@/components/providers/PreferencesProvider";
@@ -77,8 +78,9 @@ export function AppTopbar({ actor }: AppTopbarProps) {
             </Button>
           )}
 
-          {/* Compact mobile sign-out icon so mobile users can sign out directly */}
-          <div className="md:hidden">
+          {/* Compact mobile install & sign-out controls */}
+          <div className="flex items-center gap-1 md:hidden">
+            <InstallAppButton variant="compact" />
             <SignOutButton compact />
           </div>
         </div>

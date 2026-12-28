@@ -75,13 +75,13 @@ export const CORE_FUND_CATEGORIES: readonly CoreFundCategorySeed[] = [
 
 export const DEFAULT_ORGANIZATION_SETTINGS = {
   id: 1,
-  mahalluNameEn: "[MAHALLU JAMA-ATH NAME PLACEHOLDER]",
-  mahalluNameMl: "[മഹല്ല് ജമാഅത്ത് പേര്]",
-  addressEn: "[Locality, District, Kerala – PIN]",
-  addressMl: "[സ്ഥലം, ജില്ല, കേരളം]",
+  mahalluNameEn: "Mahallu Jama-ath",
+  mahalluNameMl: "മഹല്ല് ജമാഅത്ത്",
+  addressEn: "Kerala, India",
+  addressMl: "കേരളം, ഇന്ത്യ",
   receiptBookSize: 50,
-  grievanceOfficerName: "[Grievance Officer Name]",
-  grievanceOfficerContact: "[grievance@mahallu.example]",
+  grievanceOfficerName: "Mahallu Secretary",
+  grievanceOfficerContact: "secretary@mahallu.org",
   privacyPolicyVersion: "1.0",
 } as const;
 

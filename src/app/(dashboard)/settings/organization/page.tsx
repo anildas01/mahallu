@@ -40,15 +40,11 @@ export default async function OrganizationSettingsPage() {
               <ShieldAlert className="size-5" aria-hidden="true" />
             </div>
             <h1 className="text-xl leading-tight font-semibold tracking-tight">
-              Committee Access Restricted
+              Access Restricted
             </h1>
-            <p className="lang-ml text-sm font-medium text-destructive">
-              പ്രവേശനാനുമതിയില്ല — പ്രസിഡന്റ് / സെക്രട്ടറി / ട്രഷറർ മാത്രം
-            </p>
             <CardDescription>
-              Mahallu organization branding, receipt book configuration, and
-              DPDP Grievance Officer details can only be modified by the
-              President / Admin, Secretary, or Treasurer.
+              Organization settings can only be updated by the President,
+              Secretary, or Treasurer.
             </CardDescription>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
@@ -100,15 +96,12 @@ export default async function OrganizationSettingsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Organization &amp; DPDP Settings
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+          Organization Settings
         </h1>
-        <p className="lang-ml text-base font-medium text-primary">
-          മഹല്ല് സ്ഥാപന വിവരങ്ങളും ഡി.പി.ഡി.പി. സ്വകാര്യതാ ക്രമീകരണങ്ങളും
-        </p>
         <p className="text-sm text-muted-foreground">
-          Configure official bilingual Mahallu branding, receipt book size,
-          committee UPI details, and the DPDP Act 2023 Grievance Officer.
+          Update Mahallu name, address, receipt book size, UPI details, and
+          privacy contact.
         </p>
       </div>
 

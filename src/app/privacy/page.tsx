@@ -5,9 +5,9 @@ import { PrivacyNoticeClient } from "@/components/privacy/PrivacyNoticeClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Privacy Notice (DPDP Act 2023) | സ്വകാര്യതാ അറിയിപ്പ്",
+  title: "Privacy Notice",
   description:
-    "Bilingual English and Malayalam Digital Personal Data Protection (DPDP) Act 2023 Privacy Notice for Mahallu members.",
+    "Digital Personal Data Protection (DPDP) Act 2023 Privacy Notice for Mahallu members.",
 };
 
 export default async function PrivacyNoticePage() {

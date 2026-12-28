@@ -421,10 +421,7 @@ export function EditMemberDialog({
                   <span className="font-semibold text-foreground tabular-nums">
                     {feeEffectiveMonth}-01
                   </span>{" "}
-                  onward. Past paid &amp; due months will never change.
-                </p>
-                <p className="lang-ml mt-1 text-primary">
-                  പുതിയ മാസവരി തിരഞ്ഞെടുത്ത മാസം മുതൽ മാത്രം പ്രാബല്യത്തിൽ വരും.
+                  onward. Past paid &amp; due months will not change.
                 </p>
               </div>
             )}

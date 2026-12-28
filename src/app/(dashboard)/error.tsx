@@ -23,9 +23,6 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
       <h1 className="text-xl font-bold text-foreground">
         {t(locale, "common.errorTitle")}
       </h1>
-      <p className="lang-ml mt-1 text-sm font-medium text-primary">
-        {locale === "ml" ? "Something went wrong" : "എന്തോ പിശക് സംഭവിച്ചു"}
-      </p>
       <p className="mt-2 text-sm text-muted-foreground">
         {t(locale, "common.errorDesc")}
       </p>

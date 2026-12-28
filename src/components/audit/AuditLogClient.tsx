@@ -151,18 +151,11 @@ export function AuditLogClient({ initialResult }: AuditLogClientProps) {
     <div className="motion-fade-up space-y-6">
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Badge variant="success">Verified Activity</Badge>
-            <Badge variant="secondary" className="tabular-nums">
-              {result.total} Entries
-            </Badge>
-          </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
-            Committee Audit Log
+            Audit Log
           </h1>
-          <p className="lang-ml text-sm text-muted-foreground">
-            ഓഡിറ്റ് ലോഗ് — എല്ലാ സാമ്പത്തിക ഇടപാടുകളുടെയും റിപ്പോർട്ട്
-            എക്സ്പോർട്ടുകളുടെയും രേഖകൾ
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {result.total} recorded activities
           </p>
         </div>
 

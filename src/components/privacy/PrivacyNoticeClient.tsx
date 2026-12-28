@@ -34,7 +34,7 @@ export function PrivacyNoticeClient({ org }: PrivacyNoticeClientProps) {
 
   return (
     <main className="motion-fade-up mx-auto flex min-h-dvh w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
-      {/* Top Navigation, Instant EN | മല + Theme Toggle & Jump Links */}
+      {/* Top Navigation & Instant EN | മല + Theme Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button variant="outline" size="sm" asChild>
           <Link href="/">
@@ -43,68 +43,37 @@ export function PrivacyNoticeClient({ org }: PrivacyNoticeClientProps) {
           </Link>
         </Button>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <nav
-            aria-label="Privacy notice language sections"
-            className="hidden flex-wrap items-center gap-1.5 sm:flex"
-          >
-            <a
-              href="#notice-en"
-              className="rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              English
-            </a>
-            <a
-              href="#notice-ml"
-              className="lang-ml rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              മലയാളം
-            </a>
-          </nav>
-          <ThemeLangControls />
-        </div>
+        <ThemeLangControls />
       </div>
 
       {/* Live Mahallu Data Fiduciary & Grievance Officer Banner */}
-      <Card className="border-primary/30 bg-card">
-        <CardHeader className="space-y-3">
+      <Card className="border-border bg-card">
+        <CardHeader className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="success">{t(locale, "privacy.compliant")}</Badge>
-            <Badge variant="secondary" className="tabular-nums">
-              Policy v{org.privacyPolicyVersion}
-            </Badge>
             {org.updatedAt && (
-              <Badge variant="outline" className="tabular-nums">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 Updated {formatDateIst(org.updatedAt, locale)}
-              </Badge>
+              </span>
             )}
           </div>
 
-          <div className="space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              {t(locale, "privacy.title")}
-            </h1>
-            <p className="lang-ml text-base font-semibold text-primary sm:text-lg">
-              {locale === "ml"
-                ? "Digital Personal Data Protection Privacy Notice"
-                : "ഡിജിറ്റൽ വ്യക്തിഗത വിവര സംരക്ഷണ നിയമം (DPDP Act 2023) — സ്വകാര്യതാ അറിയിപ്പ്"}
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+            {t(locale, "privacy.title")}
+          </h1>
         </CardHeader>
 
         <CardContent className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               <Building2 className="size-3.5 text-primary" aria-hidden="true" />
               {t(locale, "privacy.dataFiduciary")}
             </span>
-            <p className="font-semibold text-foreground">{org.mahalluNameEn}</p>
-            <p className="lang-ml text-sm font-medium text-primary">
-              {org.mahalluNameMl}
+            <p className="font-semibold text-foreground">
+              {locale === "ml" ? org.mahalluNameMl : org.mahalluNameEn}
             </p>
-            <p className="text-xs text-muted-foreground">{org.addressEn}</p>
-            <p className="lang-ml text-xs text-muted-foreground">
-              {org.addressMl}
+            <p className="text-xs text-muted-foreground">
+              {locale === "ml" ? org.addressMl : org.addressEn}
             </p>
             {org.registrationNo && (
               <p className="text-xs text-muted-foreground tabular-nums">
@@ -133,16 +102,12 @@ export function PrivacyNoticeClient({ org }: PrivacyNoticeClientProps) {
         </CardContent>
       </Card>
 
-      {/* ENGLISH FIRST WHEN EN, MALAYALAM FIRST WHEN ML — BOTH ALWAYS ACCESSIBLE */}
+      {/* Pure EN when EN selected, pure ML when ML selected */}
       <div className="flex flex-col gap-6">
         <section
           id="notice-en"
           aria-labelledby="heading-en"
-          className={
-            locale === "ml"
-              ? "order-2 space-y-4 scroll-mt-6"
-              : "order-1 space-y-4 scroll-mt-6"
-          }
+          className={locale === "en" ? "space-y-4 scroll-mt-6" : "hidden"}
         >
           <h2
             id="heading-en"
@@ -328,11 +293,7 @@ export function PrivacyNoticeClient({ org }: PrivacyNoticeClientProps) {
           id="notice-ml"
           aria-labelledby="heading-ml"
           lang="ml"
-          className={
-            locale === "ml"
-              ? "lang-ml order-1 space-y-4 scroll-mt-6"
-              : "lang-ml order-2 space-y-4 scroll-mt-6"
-          }
+          className={locale === "ml" ? "lang-ml space-y-4 scroll-mt-6" : "hidden"}
         >
           <h2
             id="heading-ml"

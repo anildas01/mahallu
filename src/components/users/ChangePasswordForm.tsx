@@ -80,11 +80,8 @@ export function ChangePasswordForm({ actorName }: ChangePasswordFormProps) {
         <CardDescription>
           Update the login password for{" "}
           <span className="font-medium text-foreground">{actorName}</span>.
-          Changing your password immediately signs out all other devices.
+          Other active sessions will be signed out.
         </CardDescription>
-        <p className="lang-ml text-xs font-medium text-primary">
-          എന്റെ പാസ്‌വേഡ് മാറ്റുക (കുറഞ്ഞത് 12 അക്ഷരങ്ങൾ)
-        </p>
       </CardHeader>
 
       <CardContent>

@@ -473,13 +473,10 @@ export function CollectorBottomDrawer({
                   id="collector-drawer-desc"
                   className="text-xs text-muted-foreground"
                 >
-                  {member.nameMl && locale === "en" && (
-                    <span className="lang-ml mr-1.5 font-medium text-primary">
-                      {member.nameMl}
-                    </span>
-                  )}
                   <span>
-                    {member.houseNameEn}
+                    {locale === "ml" && member.houseNameMl
+                      ? member.houseNameMl
+                      : member.houseNameEn}
                     {member.wardNo
                       ? ` · ${t(locale, "common.ward")} ${member.wardNo}`
                       : ""}
@@ -617,7 +614,7 @@ export function CollectorBottomDrawer({
                         asChild
                       >
                         <a
-                          href={`/api/exports/pdf?type=receipt&receiptId=${savedReceipt.id}&lang=bilingual`}
+                          href={`/api/exports/pdf?type=receipt&receiptId=${savedReceipt.id}&lang=${locale}`}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
@@ -851,10 +848,7 @@ export function CollectorBottomDrawer({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="text-sm font-semibold text-foreground">
-                          {locale === "ml" ? variFund.nameMl : variFund.nameEn}{" "}
-                          <span className="lang-ml text-xs font-medium text-primary">
-                            ({locale === "ml" ? variFund.nameEn : variFund.nameMl})
-                          </span>
+                          {locale === "ml" ? variFund.nameMl : variFund.nameEn}
                         </p>
                         <p className="text-xs text-muted-foreground tabular-nums">
                           {t(locale, "drawer.monthlyRate")}:{" "}
@@ -980,9 +974,6 @@ export function CollectorBottomDrawer({
                               >
                                 {locale === "ml" ? fund.nameMl : fund.nameEn}
                               </Label>
-                              <p className="lang-ml text-xs text-muted-foreground">
-                                {locale === "ml" ? fund.nameEn : fund.nameMl}
-                              </p>
                             </div>
                             <div className="flex w-28 shrink-0 items-center gap-1">
                               <span

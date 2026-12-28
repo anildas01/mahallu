@@ -42,14 +42,11 @@ export default async function ExpensesPage() {
               <ShieldAlert className="size-5" aria-hidden="true" />
             </div>
             <h1 className="text-xl leading-tight font-semibold tracking-tight">
-              Access Restricted (403 Forbidden)
+              Access Restricted
             </h1>
-            <p className="lang-ml text-sm font-medium text-destructive">
-              പ്രവേശനാനുമതിയില്ല — ചെലവ് രജിസ്റ്റർ കമ്മിറ്റി അംഗങ്ങൾക്ക് മാത്രം
-            </p>
             <CardDescription>
-              Expense vouchers and opening treasury balances are restricted to
-              President / Admin, Secretary, Treasurer, and Auditor roles.
+              Expenses and opening balances are available to the President,
+              Secretary, Treasurer, and Auditor roles.
             </CardDescription>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">

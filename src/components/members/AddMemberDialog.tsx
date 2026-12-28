@@ -217,9 +217,6 @@ export function AddMemberDialog({
             <legend className="flex items-center gap-1.5 px-1 text-sm font-semibold text-foreground">
               <Home className="size-4 text-primary" aria-hidden="true" />
               <span>Household Details</span>
-              <span className="lang-ml text-xs font-normal text-muted-foreground">
-                (കുടുംബ വിവരങ്ങൾ)
-              </span>
             </legend>
 
             {households.length > 0 && (
@@ -331,14 +328,14 @@ export function AddMemberDialog({
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="am-house-ml">
-                      House Name (Malayalam)
+                      House Name (Malayalam, optional)
                     </Label>
                     <Input
                       id="am-house-ml"
                       className="lang-ml"
                       value={houseNameMl}
                       onChange={(e) => setHouseNameMl(e.target.value)}
-                      placeholder="പാം ഗ്രോവ് മൻസിൽ"
+                      placeholder="Optional Malayalam script"
                       disabled={submitting}
                       aria-invalid={Boolean(fieldErrors.houseNameMl)}
                     />
@@ -363,10 +360,7 @@ export function AddMemberDialog({
           {/* Section 2: Member Details */}
           <fieldset className="space-y-3 rounded-lg border border-border p-4">
             <legend className="px-1 text-sm font-semibold text-foreground">
-              Member &amp; Monthly Vari{" "}
-              <span className="lang-ml text-xs font-normal text-muted-foreground">
-                (അംഗവും മാസവരിയും)
-              </span>
+              Member &amp; Monthly Vari
             </legend>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -389,13 +383,15 @@ export function AddMemberDialog({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="am-name-ml">Full Name (Malayalam)</Label>
+                <Label htmlFor="am-name-ml">
+                  Full Name (Malayalam, optional)
+                </Label>
                 <Input
                   id="am-name-ml"
                   className="lang-ml"
                   value={nameMl}
                   onChange={(e) => setNameMl(e.target.value)}
-                  placeholder="മുഹമ്മദ് അമീൻ കെ."
+                  placeholder="Optional Malayalam script"
                   disabled={submitting}
                   aria-invalid={Boolean(fieldErrors.nameMl)}
                 />
@@ -530,7 +526,7 @@ export function AddMemberDialog({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline"
               >
-                <span>View Privacy Notice (EN | മല)</span>
+                <span>View Privacy Notice</span>
                 <ExternalLink className="size-3" aria-hidden="true" />
               </Link>
             </div>
@@ -614,9 +610,6 @@ export function AddMemberDialog({
                             (Mandatory)
                           </span>
                         )}
-                      </span>
-                      <span className="lang-ml block text-xs text-primary">
-                        {meta.ml}
                       </span>
                       <span className="block text-xs text-muted-foreground">
                         {meta.descriptionEn}

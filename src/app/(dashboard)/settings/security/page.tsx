@@ -29,15 +29,11 @@ export default async function SecuritySettingsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
           Account Security
         </h1>
-        <p className="lang-ml text-base font-medium text-primary">
-          അക്കൗണ്ട് സുരക്ഷയും പാസ്‌വേഡും
-        </p>
         <p className="text-sm text-muted-foreground">
-          Review your assigned committee role and rotate your login password
-          safely.
+          Review your profile and update your login password.
         </p>
       </div>
 
@@ -71,9 +67,6 @@ export default async function SecuritySettingsPage() {
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="default">{roleMeta.en}</Badge>
-              <Badge variant="outline" className="lang-ml">
-                {roleMeta.ml}
-              </Badge>
             </div>
             <p className="mt-1.5 text-xs text-muted-foreground">
               {roleMeta.descriptionEn}

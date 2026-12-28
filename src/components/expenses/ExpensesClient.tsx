@@ -400,19 +400,15 @@ export function ExpensesClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="motion-fade-up space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
             Expenses &amp; Opening Balances
           </h1>
-          <p className="lang-ml text-base font-medium text-primary">
-            ചെലവ് വൗച്ചറുകളും പ്രാരംഭ ബാലൻസും
-          </p>
           <p className="text-sm text-muted-foreground">
-            Immutable expense vouchers with sequential voucher numbers, private
-            bill references, and treasury opening balance anchors.
+            Track numbered expense vouchers and starting cash or bank balances.
           </p>
         </div>
 

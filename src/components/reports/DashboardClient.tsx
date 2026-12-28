@@ -16,7 +16,6 @@ import {
   Loader2,
   Plus,
   ReceiptText,
-  Settings2,
   Smartphone,
   Wallet,
 } from "lucide-react";
@@ -176,7 +175,6 @@ export function DashboardClient({
   const [isPending, startTransition] = useTransition();
 
   const isCollector = data.scope === "COLLECTOR";
-  const canEditOrg = canRolePerform(actor.role, "orgSettings.update");
   const canCollect = canRolePerform(actor.role, "receipts.create");
   const currentMonthMeta = MONTHS[data.month - 1] ?? MONTHS[0];
   const yearOptions = Array.from({ length: 7 }, (_, i) => initialData.year - 4 + i);
@@ -319,27 +317,12 @@ export function DashboardClient({
 
   return (
     <div className="motion-fade-up space-y-6">
-      {/* Executive Page Header & Period Filter Controls */}
+      {/* Minimal Page Header & Period Filter Controls */}
       <section className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
-              {headingTitle}
-            </h1>
-            {hasOrgPlaceholder && canEditOrg && !isCollector && (
-              <Link
-                href="/settings/organization"
-                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300"
-              >
-                <Settings2 className="size-3" aria-hidden="true" />
-                <span>
-                  {locale === "ml"
-                    ? "മഹല്ല് പേര് ചേർക്കുക"
-                    : "Set Mahallu Name"}
-                </span>
-              </Link>
-            )}
-          </div>
+        <div className="space-y-0.5">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+            {headingTitle}
+          </h1>
           <p className="text-sm text-muted-foreground">{headingSubtitle}</p>
         </div>
 
@@ -853,28 +836,17 @@ export function DashboardClient({
           {!isCollector && (
             <Card>
               <CardHeader className="pb-1">
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-base font-semibold">
-                    {t(locale, "dashboard.modeSplitTreasury")}
-                  </CardTitle>
-                  <Badge variant="secondary" className="text-[11px]">
-                    {usePoolBasis
-                      ? locale === "ml"
-                        ? "നിലവിലെ ബാലൻസ്"
-                        : "Treasury Pool"
-                      : locale === "ml"
-                        ? currentMonthMeta.ml
-                        : currentMonthMeta.en}
-                  </Badge>
-                </div>
+                <CardTitle className="text-base font-semibold">
+                  {t(locale, "dashboard.modeSplitTreasury")}
+                </CardTitle>
                 <CardDescription>
                   {usePoolBasis
                     ? locale === "ml"
                       ? "ക്യാഷ്, യുപിഐ, ബാങ്ക് അക്കൗണ്ടുകളിലെ നിലവിലെ ബാക്കി"
-                      : "Current balance distribution across Cash, UPI, and Bank"
+                      : "Current balance across Cash, UPI, and Bank"
                     : locale === "ml"
                       ? `${currentMonthMeta.ml} ${data.year} പണമടവ് വിഭജനം`
-                      : `${currentMonthMeta.en} ${data.year} collections by payment mode`}
+                      : `${currentMonthMeta.en} ${data.year} by payment mode`}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3.5">
@@ -932,14 +904,9 @@ export function DashboardClient({
                   key={fund.code}
                   className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {locale === "ml" ? fund.nameMl : fund.nameEn}
-                    </p>
-                    <p className="lang-ml truncate text-[11px] text-muted-foreground">
-                      {locale === "ml" ? fund.nameEn : fund.nameMl}
-                    </p>
-                  </div>
+                  <p className="min-w-0 truncate text-sm font-medium text-foreground">
+                    {locale === "ml" ? fund.nameMl : fund.nameEn}
+                  </p>
                   <div className="shrink-0 text-right tabular-nums">
                     <p className="text-sm font-semibold text-foreground">
                       {formatRupeesIn(fund.inflowsPaise, true)}
@@ -960,29 +927,20 @@ export function DashboardClient({
       {/* Bottom Row: Modern Recent Collections & Activity Table */}
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <CardTitle className="text-base font-semibold">
-                {isCollector
-                  ? t(locale, "dashboard.streamCollector")
-                  : t(locale, "dashboard.streamTreasury")}
-              </CardTitle>
-              {showingYearFallback && (
-                <Badge variant="secondary" className="text-[11px]">
-                  {locale === "ml"
-                    ? `${data.year} സമീപകാല രേഖകൾ`
-                    : `Latest ${data.year} Activity`}
-                </Badge>
-              )}
-            </div>
+          <div className="space-y-0.5">
+            <CardTitle className="text-base font-semibold">
+              {isCollector
+                ? t(locale, "dashboard.streamCollector")
+                : t(locale, "dashboard.streamTreasury")}
+            </CardTitle>
             <CardDescription>
               {showingYearFallback
                 ? locale === "ml"
-                  ? `${currentMonthMeta.ml} മാസത്തിൽ ഇതുവരെ രേഖകളില്ല — ${data.year} ലെ അവസാന ഇടപാടുകൾ കാണിക്കുന്നു.`
-                  : `No entries yet in ${currentMonthMeta.en} ${data.year} — showing latest ${data.year} treasury entries.`
+                  ? `${data.year} ലെ സമീപകാല രേഖകൾ`
+                  : `Latest ${data.year} entries`
                 : locale === "ml"
-                  ? `${currentMonthMeta.ml} ${data.year} രേഖപ്പെടുത്തിയ രസീതുകളും ചെലവുകളും`
-                  : `Posted receipts and expense vouchers for ${currentMonthMeta.en} ${data.year}`}
+                  ? `${currentMonthMeta.ml} ${data.year}`
+                  : `${currentMonthMeta.en} ${data.year}`}
             </CardDescription>
           </div>
 
@@ -997,7 +955,7 @@ export function DashboardClient({
               >
                 {locale === "ml"
                   ? `${MONTHS[chartData.latestActiveMonth - 1]?.ml} കാണുക`
-                  : `Jump to ${MONTHS[chartData.latestActiveMonth - 1]?.en}`}
+                  : `View ${MONTHS[chartData.latestActiveMonth - 1]?.en}`}
               </Button>
             )}
             <Button variant="outline" size="sm" asChild>
@@ -1009,7 +967,7 @@ export function DashboardClient({
             {!isCollector && (
               <Button variant="outline" size="sm" asChild>
                 <a
-                  href={`/api/exports/pdf?type=cashbook&year=${data.year}&month=${data.month}&lang=bilingual`}
+                  href={`/api/exports/pdf?type=cashbook&year=${data.year}&month=${data.month}&lang=${locale}`}
                   download
                 >
                   <Download className="size-4" aria-hidden="true" />
@@ -1077,10 +1035,6 @@ export function DashboardClient({
                     locale === "ml" && entry.partyOrTitleMl
                       ? entry.partyOrTitleMl
                       : entry.partyOrTitle;
-                  const secondaryName =
-                    locale === "ml"
-                      ? entry.partyOrTitle
-                      : entry.partyOrTitleMl;
 
                   return (
                     <TableRow key={`${entry.entryType}-${entry.id}`}>
@@ -1097,16 +1051,9 @@ export function DashboardClient({
                           >
                             {getAvatarInitials(entry.partyOrTitle)}
                           </span>
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-foreground">
-                              {primaryName}
-                            </p>
-                            {secondaryName && secondaryName !== primaryName && (
-                              <p className="lang-ml truncate text-xs text-muted-foreground">
-                                {secondaryName}
-                              </p>
-                            )}
-                          </div>
+                          <p className="min-w-0 truncate font-medium text-foreground">
+                            {primaryName}
+                          </p>
                         </div>
                       </TableCell>
                       <TableCell className="tabular-nums whitespace-nowrap">
@@ -1180,7 +1127,7 @@ export function DashboardClient({
                                 asChild
                               >
                                 <a
-                                  href={`/api/exports/pdf?type=receipt&receiptId=${entry.id}&lang=bilingual`}
+                                  href={`/api/exports/pdf?type=receipt&receiptId=${entry.id}&lang=${locale}`}
                                   download
                                   title={
                                     locale === "ml"

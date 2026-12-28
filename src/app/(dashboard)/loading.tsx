@@ -29,7 +29,7 @@ export default function DashboardLoading() {
         <div className="motion-pulse-subtle h-64 rounded-xl border border-border bg-card" />
       </div>
 
-      <span className="sr-only">Loading… ലോഡ് ചെയ്യുന്നു…</span>
+      <span className="sr-only">Loading…</span>
     </div>
   );
 }

@@ -34,14 +34,11 @@ export default async function UsersPage() {
               <ShieldAlert className="size-5" aria-hidden="true" />
             </div>
             <h1 className="text-xl leading-tight font-semibold tracking-tight">
-              Committee Access Restricted
+              Access Restricted
             </h1>
-            <p className="lang-ml text-sm font-medium text-destructive">
-              പ്രവേശനാനുമതിയില്ല — പ്രസിഡന്റ് / അഡ്മിൻ മാത്രം
-            </p>
             <CardDescription>
-              Committee user provisioning and role assignments are restricted to
-              the Mahallu President / Admin role.
+              Committee user management is available only to the President /
+              Admin role.
             </CardDescription>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">

@@ -3,7 +3,10 @@ import { z } from "zod";
 import { db } from "@/db";
 import { PAYMENT_METHODS } from "@/db/schema";
 import { getCurrentIstYearMonth, getMonthHalfOpenBounds } from "@/lib/dates";
-import { renderPdfBuffer } from "@/lib/pdf-export";
+import {
+  PdfRendererUnavailableError,
+  renderPdfBuffer,
+} from "@/lib/pdf-export";
 import type { Role } from "@/lib/rbac";
 import {
   computeCashbookSummary,
@@ -56,7 +59,7 @@ const pdfQuerySchema = z
       .max(64)
       .optional()
       .transform((v) => (v && v !== "ALL" ? v : undefined)),
-    lang: z.enum(["en", "ml", "bilingual"]).optional().default("bilingual"),
+    lang: z.enum(["en", "ml", "bilingual"]).optional().default("en"),
   })
   .superRefine((data, ctx) => {
     if (data.type === "receipt" && !data.receiptId) {
@@ -270,11 +273,22 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         ...SECURITY_HEADERS,
       },
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof PdfRendererUnavailableError) {
+      return NextResponse.json(
+        err(
+          "INTERNAL_ERROR",
+          error.message,
+          undefined,
+          authResult.requestId,
+        ),
+        { status: 503, headers: SECURITY_HEADERS },
+      );
+    }
     return NextResponse.json(
       err(
         "INTERNAL_ERROR",
-        "Unable to generate Malayalam PDF export.",
+        "Unable to generate PDF export right now. You can use the Print button as a fallback.",
         undefined,
         authResult.requestId,
       ),

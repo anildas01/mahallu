@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { InstallAppButton } from "@/components/layout/InstallAppButton";
 import { MahalluBrandMark } from "@/components/layout/MahalluBrandMark";
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { t, type TranslationKey } from "@/lib/i18n";
@@ -163,13 +164,8 @@ export function AppSidebar({ actor }: AppSidebarProps) {
           className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <MahalluBrandMark className="size-9" />
-          <span className="flex min-w-0 flex-col leading-tight">
-            <span className="truncate text-[15px] font-bold tracking-tight text-foreground">
-              {locale === "ml" ? "മഹല്ല് ഫണ്ട്" : "Mahallu Fund"}
-            </span>
-            <span className="lang-ml truncate text-[11px] font-medium text-primary">
-              {locale === "ml" ? "Mahallu Fund" : "മഹല്ല് ഫണ്ട്"}
-            </span>
+          <span className="truncate text-[15px] font-bold tracking-tight text-foreground">
+            {locale === "ml" ? "മഹല്ല് ഫണ്ട്" : "Mahallu Fund"}
           </span>
         </Link>
       </div>
@@ -219,8 +215,9 @@ export function AppSidebar({ actor }: AppSidebarProps) {
         ))}
       </nav>
 
-      {/* Bottom Signed-in User Card */}
-      <div className="shrink-0 border-t border-border p-3">
+      {/* Bottom PWA Install + Signed-in User Card */}
+      <div className="shrink-0 space-y-2 border-t border-border p-3">
+        <InstallAppButton variant="sidebar" />
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/40 px-2.5 py-2">
           <div className="flex min-w-0 items-center gap-2.5">
             <span

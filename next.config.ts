@@ -7,6 +7,8 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -42,7 +44,19 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["playwright-core", "exceljs", "pg"],
+  serverExternalPackages: [
+    "playwright-core",
+    "@sparticuz/chromium",
+    "exceljs",
+    "pg",
+  ],
+  outputFileTracingIncludes: {
+    "/api/exports/pdf": [
+      "./node_modules/@sparticuz/chromium/bin/**/*",
+      "./node_modules/@fontsource/noto-sans-malayalam/files/**/*",
+      "./node_modules/@fontsource/plus-jakarta-sans/files/**/*",
+    ],
+  },
   async headers() {
     return [
       {

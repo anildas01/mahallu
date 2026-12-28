@@ -383,14 +383,9 @@ export function CollectionsClient({
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
             {t(locale, "collections.title")}
           </h1>
-          <p className="lang-ml text-base font-medium text-primary">
-            {locale === "ml"
-              ? t("en", "collections.title")
-              : t("ml", "collections.title")}
-          </p>
           <p className="text-sm text-muted-foreground">
             {t(locale, "collections.subtitle")}
           </p>
@@ -526,11 +521,6 @@ export function CollectionsClient({
                           <p className="truncate text-sm font-bold text-foreground">
                             {locale === "ml" && m.nameMl ? m.nameMl : m.nameEn}
                           </p>
-                          {m.nameMl && locale === "en" && (
-                            <p className="lang-ml truncate text-xs text-primary">
-                              {m.nameMl}
-                            </p>
-                          )}
                           <p className="truncate text-xs text-muted-foreground">
                             {m.houseNameEn}
                             {m.wardNo ? ` · W${m.wardNo}` : ""}
@@ -1078,10 +1068,9 @@ export function CollectionsClient({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-bold text-foreground">
-                      {receiptDetail.organization.mahalluNameEn}
-                    </p>
-                    <p className="lang-ml text-xs font-medium text-primary">
-                      {receiptDetail.organization.mahalluNameMl}
+                      {locale === "ml"
+                        ? receiptDetail.organization.mahalluNameMl
+                        : receiptDetail.organization.mahalluNameEn}
                     </p>
                   </div>
                   <Badge
@@ -1104,19 +1093,18 @@ export function CollectionsClient({
                     </strong>
                   </div>
                   <div className="text-right">
-                    <span className="text-muted-foreground">Date (IST):</span>{" "}
+                    <span className="text-muted-foreground">Date:</span>{" "}
                     <strong className="tabular-nums">
                       {formatDateIst(receiptDetail.paidDate, locale)}
                     </strong>
                   </div>
                   <div className="col-span-2">
                     <span className="text-muted-foreground">Member:</span>{" "}
-                    <strong>{receiptDetail.memberNameEn}</strong>
-                    {receiptDetail.memberNameMl && (
-                      <span className="lang-ml ml-1.5 text-primary">
-                        ({receiptDetail.memberNameMl})
-                      </span>
-                    )}
+                    <strong>
+                      {locale === "ml" && receiptDetail.memberNameMl
+                        ? receiptDetail.memberNameMl
+                        : receiptDetail.memberNameEn}
+                    </strong>
                   </div>
                   <div className="col-span-2">
                     <span className="text-muted-foreground">House:</span>{" "}
@@ -1149,10 +1137,7 @@ export function CollectionsClient({
                       <tr key={a.id}>
                         <td className="px-3 py-2">
                           <span className="font-medium text-foreground">
-                            {a.fundNameEn}
-                          </span>
-                          <span className="lang-ml ml-1.5 text-xs text-muted-foreground">
-                            {a.fundNameMl}
+                            {locale === "ml" ? a.fundNameMl : a.fundNameEn}
                           </span>
                           {a.billingYear && a.billingMonth && (
                             <span className="ml-1.5 text-xs font-semibold text-primary">
@@ -1249,7 +1234,7 @@ export function CollectionsClient({
                 {actorRole !== "COLLECTOR" && (
                   <Button variant="default" asChild>
                     <a
-                      href={`/api/exports/pdf?type=receipt&receiptId=${receiptDetail.id}&lang=bilingual`}
+                      href={`/api/exports/pdf?type=receipt&receiptId=${receiptDetail.id}&lang=${locale}`}
                       target="_blank"
                       rel="noopener noreferrer"
                     >

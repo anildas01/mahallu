@@ -9,14 +9,14 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed:fake": "tsx src/db/seed-fake.ts"
+    "db:bootstrap": "tsx scripts/bootstrap-prod.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans-malayalam": "^6.0.0",
     "@fontsource/plus-jakarta-sans": "^6.0.1",
+    "@sparticuz/chromium": "^158.0.1",
     "better-auth": "^1.7.32",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -42,15 +42,13 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.4.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "tw-animate-css": "^1.5.0",
-    "typescript": "^5.8.0",
-    "vitest": "^5.1.2"
+    "typescript": "^5.8.0"
   },
   "pnpm": {
     "overrides": {

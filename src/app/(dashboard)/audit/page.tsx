@@ -7,7 +7,6 @@ import { AuditLogClient } from "@/components/audit/AuditLogClient";
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
@@ -15,7 +14,7 @@ import {
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Immutable Audit Log",
+  title: "Audit Log",
 };
 
 export default async function AuditLogPage() {
@@ -38,20 +37,13 @@ export default async function AuditLogPage() {
               <ShieldAlert className="size-5" aria-hidden="true" />
             </div>
             <h1 className="text-xl leading-tight font-semibold tracking-tight">
-              Access Restricted (403 Forbidden)
+              Access Restricted
             </h1>
-            <p className="lang-ml text-sm font-medium text-destructive">
-              പ്രവേശനാനുമതിയില്ല — പ്രസിഡന്റ് / ട്രഷറർ / ഓഡിറ്റർ മാത്രം
-            </p>
             <CardDescription>
-              The immutable audit trail is restricted to President / Admin,
-              Treasurer, and Internal Auditor roles.
+              The audit log is available to the President, Treasurer, and
+              Auditor roles.
             </CardDescription>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            All financial mutations and exports continue to be recorded
-            automatically for statutory Mahallu verification.
-          </CardContent>
           <CardFooter>
             <Button variant="outline" asChild>
               <Link href="/dashboard">

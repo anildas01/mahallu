@@ -27,6 +27,7 @@ import {
 } from "@/actions/member.actions";
 import { ArchiveMemberDialog } from "@/components/members/ArchiveMemberDialog";
 import { EditMemberDialog } from "@/components/members/EditMemberDialog";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -134,6 +135,7 @@ export function MemberLedgerClient({
   currentActor,
 }: MemberLedgerClientProps) {
   const router = useRouter();
+  const { locale } = usePreferences();
   const [ledger, setLedger] = useState<MemberLedgerDto>(initialLedger);
   const [refreshing, setRefreshing] = useState(false);
   const [consentPending, setConsentPending] = useState<ConsentPurpose | null>(
@@ -296,10 +298,9 @@ export function MemberLedgerClient({
 
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={getMemberStatusBadge(ledger.member.status)}>
-              {MEMBER_STATUS_LABELS[ledger.member.status].en}
-            </Badge>
-            <Badge variant="outline" className="lang-ml">
-              {MEMBER_STATUS_LABELS[ledger.member.status].ml}
+              {locale === "ml"
+                ? MEMBER_STATUS_LABELS[ledger.member.status].ml
+                : MEMBER_STATUS_LABELS[ledger.member.status].en}
             </Badge>
             {ledger.member.memberCode && (
               <Badge variant="secondary" className="tabular-nums">
@@ -307,18 +308,15 @@ export function MemberLedgerClient({
               </Badge>
             )}
             {isAnonymized && (
-              <Badge variant="destructive">DPDP Sec 12 Anonymized</Badge>
+              <Badge variant="destructive">Anonymized</Badge>
             )}
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {ledger.member.nameEn}
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+            {locale === "ml" && ledger.member.nameMl
+              ? ledger.member.nameMl
+              : ledger.member.nameEn}
           </h1>
-          {ledger.member.nameMl && (
-            <p className="lang-ml text-base font-medium text-primary">
-              {ledger.member.nameMl}
-            </p>
-          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -512,13 +510,10 @@ export function MemberLedgerClient({
               Household
             </span>
             <p className="font-semibold text-foreground">
-              {ledger.household.houseNameEn}
+              {locale === "ml" && ledger.household.houseNameMl
+                ? ledger.household.houseNameMl
+                : ledger.household.houseNameEn}
             </p>
-            {ledger.household.houseNameMl && (
-              <p className="lang-ml text-xs text-primary">
-                {ledger.household.houseNameMl}
-              </p>
-            )}
             <p className="text-xs text-muted-foreground tabular-nums">
               {ledger.household.wardNo
                 ? `Ward ${ledger.household.wardNo}`
@@ -683,7 +678,7 @@ export function MemberLedgerClient({
                   ledger.summary.currentIstYear,
                   ledger.summary.currentIstMonth,
                 )}{" "}
-                are highlighted as <strong>Advance (മുൻകൂർ)</strong> below and
+                are highlighted as <strong>Advance</strong> below and
                 included in Total Vari Paid.
               </p>
             </div>
@@ -758,10 +753,9 @@ export function MemberLedgerClient({
                     </TableCell>
                     <TableCell>
                       <Badge variant={statusMeta.variant}>
-                        {statusMeta.labelEn}{" "}
-                        <span className="lang-ml font-normal">
-                          · {statusMeta.labelMl}
-                        </span>
+                        {locale === "ml"
+                          ? statusMeta.labelMl
+                          : statusMeta.labelEn}
                       </Badge>
                     </TableCell>
                   </TableRow>
@@ -859,13 +853,12 @@ export function MemberLedgerClient({
                   <div className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-sm font-semibold text-foreground">
-                        {meta.en}
+                        {locale === "ml" ? meta.ml : meta.en}
                       </span>
                       <Badge variant={isActive ? "success" : "outline"}>
-                        {isActive ? "Granted" : "Withdrawn / Not Granted"}
+                        {isActive ? "Granted" : "Not Granted"}
                       </Badge>
                     </div>
-                    <p className="lang-ml text-xs text-primary">{meta.ml}</p>
                     {latestRow && (
                       <p className="text-xs text-muted-foreground tabular-nums">
                         Policy v{latestRow.policyVersion} · {latestRow.channel}{" "}
@@ -936,12 +929,9 @@ export function MemberLedgerClient({
                       {don.receiptNo ? `#${don.receiptNo}` : "Legacy"}
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-col">
-                        <span className="font-medium">{don.fundNameEn}</span>
-                        <span className="lang-ml text-xs text-muted-foreground">
-                          {don.fundNameMl}
-                        </span>
-                      </div>
+                      <span className="font-medium">
+                        {locale === "ml" ? don.fundNameMl : don.fundNameEn}
+                      </span>
                     </TableCell>
                     <TableCell>{don.paymentMethod}</TableCell>
                     <TableCell>

@@ -88,13 +88,13 @@ const PAYMENT_LABELS: Record<PaymentMethod, { en: string; ml: string }> = {
 };
 
 const FUND_OPTIONS = [
-  { value: "ALL", label: "All Fund Categories" },
-  { value: "MONTHLY_VARI", label: "Monthly Vari (മാസവരി)" },
-  { value: "ZAKAT", label: "Zakat (സകാത്ത്)" },
-  { value: "SADAQAH", label: "Sadaqah (സ്വദഖ)" },
-  { value: "RAMADAN_EID", label: "Ramadan & Eid" },
-  { value: "MASJID_MAINTENANCE", label: "Masjid & Madrasa" },
-  { value: "NIKAH_BURIAL", label: "Nikah & Qabarstan" },
+  { value: "ALL", en: "All Fund Categories", ml: "എല്ലാ ഫണ്ടുകളും" },
+  { value: "MONTHLY_VARI", en: "Monthly Vari", ml: "മാസവരി" },
+  { value: "ZAKAT", en: "Zakat", ml: "സകാത്ത്" },
+  { value: "SADAQAH", en: "Sadaqah", ml: "സ്വദഖ" },
+  { value: "RAMADAN_EID", en: "Ramadan & Eid", ml: "റമദാൻ & പെരുന്നാൾ" },
+  { value: "MASJID_MAINTENANCE", en: "Masjid & Madrasa", ml: "പള്ളി & മദ്രസ" },
+  { value: "NIKAH_BURIAL", en: "Nikah & Qabarstan", ml: "നിക്കാഹ് & ഖബർസ്ഥാൻ" },
 ] as const;
 
 interface ReportsClientProps {
@@ -127,7 +127,7 @@ export function ReportsClient({
   const [paymentMethod, setPaymentMethod] = useState<"ALL" | PaymentMethod>("ALL");
   const [fundCategoryCode, setFundCategoryCode] = useState<string>("ALL");
   const [wardNo, setWardNo] = useState<string>("ALL");
-  const [pdfLang, setPdfLang] = useState<ExportLang>("bilingual");
+  const [pdfLang, setPdfLang] = useState<ExportLang>("en");
 
   const [yearlyReport, setYearlyReport] = useState<CashbookReportDto | null>(
     initialYearlyReport,
@@ -265,30 +265,25 @@ export function ReportsClient({
       {/* Header */}
       <section className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
             {t(locale, "reports.title")}
           </h1>
-          <p className="lang-ml text-sm font-medium text-primary sm:text-base">
-            {locale === "ml"
-              ? t("en", "reports.title")
-              : t("ml", "reports.title")}
-          </p>
         </div>
 
         {canExport && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="w-32">
+            <div className="w-36">
               <Select
                 value={pdfLang}
                 onValueChange={(v) => setPdfLang(v as ExportLang)}
               >
                 <SelectTrigger aria-label="PDF language">
-                  <SelectValue placeholder="PDF Lang" />
+                  <SelectValue placeholder="PDF Language" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="bilingual">PDF: EN | മല</SelectItem>
                   <SelectItem value="en">PDF: English</SelectItem>
-                  <SelectItem value="ml">PDF: മലയാളം</SelectItem>
+                  <SelectItem value="ml">PDF: Malayalam</SelectItem>
+                  <SelectItem value="bilingual">PDF: EN + ML</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -432,7 +427,7 @@ export function ReportsClient({
                     <SelectContent>
                       {FUND_OPTIONS.map((f) => (
                         <SelectItem key={f.value} value={f.value}>
-                          {f.label}
+                          {locale === "ml" ? f.ml : f.en}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -529,11 +524,11 @@ export function ReportsClient({
           <Card>
             <CardHeader>
               <CardTitle className="text-base">
-                12-Month Carry-Forward Cashbook — {yearlyReport.year}
+                12-Month Cashbook — {yearlyReport.year}
               </CardTitle>
               <CardDescription>
-                Every month satisfies Opening(M+1) = Closing(M) and reconciles
-                to ₹0.00 variance against the Monthly Cashbook &amp; Dashboard.
+                Monthly opening, inflows, outflows, and closing balances for{" "}
+                {yearlyReport.year}.
               </CardDescription>
             </CardHeader>
             <CardContent className="overflow-x-auto">
@@ -572,9 +567,6 @@ export function ReportsClient({
                         >
                           <span className="font-medium text-foreground">
                             {locale === "ml" ? m.labelMl : m.labelEn}
-                          </span>
-                          <span className="lang-ml block text-xs text-muted-foreground">
-                            {locale === "ml" ? m.labelEn : m.labelMl}
                           </span>
                         </button>
                       </TableCell>
@@ -789,9 +781,6 @@ export function ReportsClient({
                           <div className="font-medium">
                             {locale === "ml" ? f.nameMl : f.nameEn}
                           </div>
-                          <div className="lang-ml text-xs text-muted-foreground">
-                            {locale === "ml" ? f.nameEn : f.nameMl}
-                          </div>
                         </TableCell>
                         <TableCell className="tabular-nums text-right text-success">
                           {formatRupeesIn(f.inflowsPaise, true)}
@@ -850,12 +839,11 @@ export function ReportsClient({
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <div className="font-medium">{e.partyOrTitle}</div>
-                          {e.partyOrTitleMl && (
-                            <div className="lang-ml text-xs text-muted-foreground">
-                              {e.partyOrTitleMl}
-                            </div>
-                          )}
+                          <div className="font-medium">
+                            {locale === "ml" && e.partyOrTitleMl
+                              ? e.partyOrTitleMl
+                              : e.partyOrTitle}
+                          </div>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {e.categorySummaryEn}
@@ -933,8 +921,7 @@ export function ReportsClient({
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
-                Computed via SUM(GREATEST(0, due − paid)) — zero overpayment
-                masking.
+                Sum of each member&apos;s unpaid balance.
               </CardContent>
             </Card>
           </div>
@@ -942,11 +929,10 @@ export function ReportsClient({
           <Card>
             <CardHeader>
               <CardTitle className="text-base">
-                Accrual Monthly Vari Dues Register — {monthMeta.en} {year}
+                {locale === "ml"
+                  ? `മാസവരി കുടിശ്ശിക രജിസ്റ്റർ — ${monthMeta.ml} ${year}`
+                  : `Monthly Vari Dues Register — ${monthMeta.en} ${year}`}
               </CardTitle>
-              <CardDescription className="lang-ml">
-                മാസവരി കുടിശ്ശിക രജിസ്റ്റർ ({monthMeta.ml} {year})
-              </CardDescription>
             </CardHeader>
             <CardContent className="overflow-x-auto">
               {duesReport.rows.length === 0 ? (
@@ -979,11 +965,6 @@ export function ReportsClient({
                               ? row.nameMl
                               : row.nameEn}
                           </div>
-                          {row.nameMl && locale === "en" && (
-                            <div className="lang-ml text-xs text-muted-foreground">
-                              {row.nameMl}
-                            </div>
-                          )}
                           {row.memberCode && (
                             <div className="tabular-nums text-[11px] text-muted-foreground">
                               {row.memberCode}
