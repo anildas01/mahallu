@@ -19,7 +19,7 @@ jobs:
             echo "CRON_SECRET GitHub secret not set — primary Vercel Schedule (every 6h) handles keep-alive."
             exit 0
           fi
-          TARGET_URL="${KEEP_ALIVE_URL:-https://mahallu-nine.vercel.app/api/cron/keep-alive}"
+          TARGET_URL="${KEEP_ALIVE_URL:-https://mahal-w30.vercel.app/api/cron/keep-alive}"
           HTTP_STATUS=$(curl -sS -o /tmp/keepalive.json -w "%{http_code}" \
             -H "Authorization: Bearer $CRON_SECRET" \
             "$TARGET_URL")

@@ -30,8 +30,9 @@ export const SESSION_CONFIG = {
 
 const isProduction = process.env.NODE_ENV === "production";
 
-const vercelOrigins = [
+const staticTrustedOrigins = [
   process.env.BETTER_AUTH_URL,
+  ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS?.split(",") ?? []),
   process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : undefined,
@@ -39,15 +40,42 @@ const vercelOrigins = [
     ? `https://${process.env.VERCEL_BRANCH_URL}`
     : undefined,
   process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
-].filter((origin): origin is string => Boolean(origin && origin.trim()));
+]
+  .map((origin) => origin?.trim())
+  .filter((origin): origin is string => Boolean(origin));
+
+function resolveTrustedOrigins(request?: Request): string[] {
+  const origins = new Set<string>(staticTrustedOrigins);
+
+  // On Vercel, `x-forwarded-host` is set by the Vercel edge router to the exact
+  // verified domain attached to this project, so adding or renaming a custom
+  // domain in Vercel Dashboard stays CSRF-safe without locking out sign-in.
+  if (request && process.env.VERCEL === "1") {
+    const forwardedHost = request.headers
+      .get("x-forwarded-host")
+      ?.split(",")[0]
+      ?.trim()
+      .toLowerCase();
+    if (
+      forwardedHost &&
+      /^[a-z0-9.-]+(?::\d{1,5})?$/.test(forwardedHost)
+    ) {
+      origins.add(`https://${forwardedHost}`);
+    }
+  }
+
+  return Array.from(origins);
+}
 
 const resolvedBaseUrl =
   process.env.BETTER_AUTH_URL?.trim() ||
-  (process.env.VERCEL_BRANCH_URL
-    ? `https://${process.env.VERCEL_BRANCH_URL}`
-    : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : undefined);
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_BRANCH_URL
+      ? `https://${process.env.VERCEL_BRANCH_URL}`
+      : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : undefined);
 
 const resolvedAuthSecret =
   process.env.BETTER_AUTH_SECRET?.trim() ||
@@ -57,7 +85,7 @@ const resolvedAuthSecret =
 export const auth = betterAuth({
   appName: "Mahallu Fund",
   baseURL: resolvedBaseUrl,
-  trustedOrigins: Array.from(new Set(vercelOrigins)),
+  trustedOrigins: resolveTrustedOrigins,
   secret: resolvedAuthSecret,
   database: drizzleAdapter(db, {
     provider: "pg",
