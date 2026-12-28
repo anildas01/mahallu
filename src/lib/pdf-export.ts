@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
-import { chromium } from "playwright-core";
+import { chromium, type Browser } from "playwright-core";
 import { PAYMENT_METHODS } from "@/db/schema";
 import { formatDateIst, formatInrFromPaise } from "@/lib/dates";
 import {
@@ -55,18 +54,19 @@ const JAKARTA_LATIN_UNICODE_RANGE =
 let cachedEmbeddedFontsCss: string | null = null;
 
 function resolveFontPackageDir(pkgName: string): string {
-  try {
-    const req = createRequire(import.meta.url);
-    return path.dirname(req.resolve(`${pkgName}/package.json`));
-  } catch {
-    const fallback = path.join(process.cwd(), "node_modules", ...pkgName.split("/"));
-    if (existsSync(fallback)) {
-      return fallback;
+  const segments = pkgName.split("/");
+  const candidates = [
+    path.join(process.cwd(), "node_modules", ...segments),
+    path.resolve(process.cwd(), "..", "node_modules", ...segments),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return candidate;
     }
-    throw new Error(
-      `Unable to resolve local font package "${pkgName}". Ensure it is installed in node_modules.`,
-    );
   }
+  throw new Error(
+    `Unable to resolve local font package "${pkgName}". Ensure it is installed in node_modules.`,
+  );
 }
 
 function readFontAsDataUri(pkgDir: string, relFile: string): string {
@@ -157,10 +157,10 @@ export function resolveChromiumExecutablePath(): string {
   if (process.platform === "win32") {
     const localAppData = process.env.LOCALAPPDATA ?? "";
     platformCandidates.push(
-      "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-      "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
       "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
       "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+      "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+      "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
     );
     if (localAppData) {
       platformCandidates.push(
@@ -1030,6 +1030,51 @@ export function buildPdfHtml<T extends PdfExportType>(
   }
 }
 
+let cachedBrowserPromise: Promise<Browser> | null = null;
+
+async function getPdfBrowser(): Promise<Browser> {
+  if (cachedBrowserPromise) {
+    const existing = await cachedBrowserPromise.catch(() => null);
+    if (existing && existing.isConnected()) {
+      return existing;
+    }
+    cachedBrowserPromise = null;
+  }
+
+  const executablePath = resolveChromiumExecutablePath();
+  cachedBrowserPromise = chromium.launch({
+    executablePath,
+    headless: true,
+    args: [
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage",
+      "--disable-extensions",
+      "--disable-background-networking",
+      "--font-render-hinting=none",
+    ],
+  });
+
+  try {
+    return await cachedBrowserPromise;
+  } catch (error) {
+    cachedBrowserPromise = null;
+    throw error;
+  }
+}
+
+export async function closePdfBrowser(): Promise<void> {
+  if (!cachedBrowserPromise) return;
+  const browser = await cachedBrowserPromise.catch(() => null);
+  cachedBrowserPromise = null;
+  if (browser && browser.isConnected()) {
+    await Promise.race([
+      browser.close().catch(() => undefined),
+      new Promise<void>((resolve) => setTimeout(resolve, 3_000)),
+    ]);
+  }
+}
+
 /**
  * Renders a HarfBuzz-shaped Unicode Malayalam + Latin PDF binary offline using
  * `playwright-core` + local Chromium/Edge, returning both the PDF `Buffer` and
@@ -1041,37 +1086,19 @@ export async function renderPdfWithDiagnostics<T extends PdfExportType>(
   lang: PdfLang = "bilingual",
 ): Promise<PdfRenderDiagnostics> {
   const html = buildPdfHtml(type, payload, lang);
-  const executablePath = resolveChromiumExecutablePath();
   const isA5 = type === "receipt";
+  const browser = await getPdfBrowser();
 
-  const browser = await chromium.launch({
-    executablePath,
-    headless: true,
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage",
-      "--font-render-hinting=none",
-    ],
+  // Enforce 100% offline rendering natively in Chromium (zero CDP interception overhead on inline Base64 fonts)
+  const context = await browser.newContext({
+    offline: true,
+    javaScriptEnabled: true,
+    bypassCSP: true,
   });
 
   try {
-    const context = await browser.newContext({
-      javaScriptEnabled: true,
-      bypassCSP: true,
-    });
     const page = await context.newPage();
-
-    // Enforce 100% offline rendering: block any external network/CDN requests
-    await page.route("**/*", (route) => {
-      const url = route.request().url();
-      if (url.startsWith("data:") || url.startsWith("about:")) {
-        return route.continue();
-      }
-      return route.abort();
-    });
-
-    await page.setContent(html, { waitUntil: "load" });
+    await page.setContent(html, { waitUntil: "domcontentloaded" });
 
     const metrics = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -1107,7 +1134,7 @@ export async function renderPdfWithDiagnostics<T extends PdfExportType>(
       malayalamBoundingBox: metrics.malayalamBoundingBox,
     };
   } finally {
-    await browser.close();
+    await context.close();
   }
 }
 

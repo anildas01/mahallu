@@ -274,7 +274,6 @@ describe.skipIf(!HAS_LIVE_LOCAL_TEST_DB)(
     const currentYm = getCurrentIstYearMonth();
     const monthMinus2 = shiftYearMonth(currentYm, -2);
     const monthMinus1 = shiftYearMonth(currentYm, -1);
-    const monthCurr = currentYm;
     const monthFuture1 = shiftYearMonth(currentYm, 1);
 
     function actAs(role: Role | null): void {

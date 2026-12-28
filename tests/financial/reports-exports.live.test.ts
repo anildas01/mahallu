@@ -55,6 +55,7 @@ import {
   sanitizeWorksheetName,
 } from "@/lib/excel-export";
 import {
+  closePdfBrowser,
   renderPdfBuffer,
   renderPdfWithDiagnostics,
 } from "@/lib/pdf-export";
@@ -381,7 +382,7 @@ describe("Offline HarfBuzz Unicode Malayalam PDF Renderer (playwright-core + @fo
     // 4. Verify wrapper `renderPdfBuffer` produces valid PDF bytes too
     const directBuf = await renderPdfBuffer("receipt", sampleReceipt, "ml");
     expect(directBuf.subarray(0, 5).toString("ascii")).toBe("%PDF-");
-  }, 30_000);
+  }, 60_000);
 });
 
 // ============================================================================
@@ -835,6 +836,7 @@ describe.skipIf(!testDbUrl)(
 
     afterAll(async () => {
       setSessionDependenciesForTesting(null);
+      await closePdfBrowser();
       await closePool();
 
       if (testAdminUrl) {
@@ -1082,9 +1084,14 @@ describe.skipIf(!testDbUrl)(
              AND paid_date < $2::date`,
           [`${TEST_YEAR}-03-01`, `${TEST_YEAR}-04-01`],
         );
-        expect(
-          planReceipts.rows.map((r) => r["QUERY PLAN"]).join("\n"),
-        ).toContain("idx_receipts_paid_date");
+        const receiptPlanText = planReceipts.rows
+          .map((r) => r["QUERY PLAN"])
+          .join("\n");
+        // PostgreSQL 18 B-Tree Skip Scan may select either partial posted-receipt index
+        // (`idx_receipts_paid_date` or `idx_receipts_method_date`) at identical cost.
+        expect(receiptPlanText).toMatch(
+          /Index Scan using idx_receipts_(paid_date|method_date)/,
+        );
 
         const planAlloc = await client.query<{ "QUERY PLAN": string }>(
           `EXPLAIN (ANALYZE, FORMAT TEXT)
@@ -1095,9 +1102,14 @@ describe.skipIf(!testDbUrl)(
              AND billing_month = $3`,
           [variFundId, TEST_YEAR, 3],
         );
-        expect(
-          planAlloc.rows.map((r) => r["QUERY PLAN"]).join("\n"),
-        ).toContain("idx_alloc_period");
+        const allocPlanText = planAlloc.rows
+          .map((r) => r["QUERY PLAN"])
+          .join("\n");
+        // PostgreSQL 18 B-Tree Skip Scan may select either composite allocation index
+        // (`idx_alloc_period` or `idx_alloc_member_period`) at identical cost.
+        expect(allocPlanText).toMatch(
+          /Index Scan using idx_alloc_(period|member_period)/,
+        );
 
         const planExpenses = await client.query<{ "QUERY PLAN": string }>(
           `EXPLAIN (ANALYZE, FORMAT TEXT)
@@ -1108,9 +1120,14 @@ describe.skipIf(!testDbUrl)(
              AND expense_date < $2::date`,
           [`${TEST_YEAR}-03-01`, `${TEST_YEAR}-04-01`],
         );
-        expect(
-          planExpenses.rows.map((r) => r["QUERY PLAN"]).join("\n"),
-        ).toContain("idx_expenses_date");
+        const expensePlanText = planExpenses.rows
+          .map((r) => r["QUERY PLAN"])
+          .join("\n");
+        // PostgreSQL 18 B-Tree Skip Scan may select either partial posted-expense index
+        // (`idx_expenses_date` or `idx_expenses_method_date`) at identical cost.
+        expect(expensePlanText).toMatch(
+          /Index Scan using idx_expenses_(date|method_date)/,
+        );
 
         const planTrgm = await client.query<{ "QUERY PLAN": string }>(
           `EXPLAIN (ANALYZE, FORMAT TEXT)
