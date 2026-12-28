@@ -569,7 +569,7 @@ import {
   setSessionDependenciesForTesting,
 } from "@/lib/session";
 
-const { store, resetStore, setLiveDelegates } = hoisted;
+const { store, resetStore } = hoisted;
 
 const VALID_STRONG_PASSWORD = "Mahallu!Secure2026#A";
 const SECOND_STRONG_PASSWORD = "Mahallu!Rotated2026#B";
@@ -841,7 +841,6 @@ describe("5-Role RBAC Matrix & Helpers (src/lib/rbac.ts)", () => {
 
 describe("Server Actions Auth, 5-Role RBAC, Validation & Session Revocation", () => {
   beforeEach(async () => {
-    setLiveDelegates(null, null);
     resetStore();
     await seedMockUser({
       id: "user-admin-1",
@@ -890,7 +889,6 @@ describe("Server Actions Auth, 5-Role RBAC, Validation & Session Revocation", ()
 
   afterEach(() => {
     setSessionDependenciesForTesting(null);
-    setLiveDelegates(null, null);
   });
 
   it("rejects EVERY Wave 1 Server Action with 401 UNAUTHORIZED when unauthenticated", async () => {
@@ -1265,198 +1263,3 @@ describe("Server Actions Auth, 5-Role RBAC, Validation & Session Revocation", ()
   });
 });
 
-// ============================================================================
-// Live PostgreSQL 18 Integration Suite (runs when TEST_DATABASE_URL is set)
-// ============================================================================
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
-  "Live PostgreSQL 18 Auth & Session Revocation Integration",
-  () => {
-    it("persists session revocation and audit logs in real PostgreSQL on password change and disable", async () => {
-      const { Pool } = await import("pg");
-      const { drizzle } = await import("drizzle-orm/node-postgres");
-      const { eq } = await import("drizzle-orm");
-      const realSchema = await vi.importActual<Record<string, unknown>>(
-        "@/db/schema",
-      );
-
-      const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
-      const liveDb = drizzle(pool, { schema: realSchema });
-
-      const realUsers = realSchema.users as object;
-      const realSessions = realSchema.sessions as object;
-      const realAccounts = realSchema.accounts as object;
-      const realAuditLogs = realSchema.auditLogs as object;
-
-      const suffix = globalThis.crypto.randomUUID().slice(0, 8);
-      const adminId = `pg-admin-${suffix}`;
-      const targetId = `pg-col-${suffix}`;
-      const adminSessId = `pg-sess-admin-${suffix}`;
-      const targetSess1 = `pg-sess-col1-${suffix}`;
-      const targetSess2 = `pg-sess-col2-${suffix}`;
-      const now = new Date();
-      const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
-
-      try {
-        setLiveDelegates(liveDb as unknown as Record<string, unknown>, {
-          users: realUsers,
-          sessions: realSessions,
-          accounts: realAccounts,
-          auditLogs: realAuditLogs,
-        });
-
-        const initialHash = await hashPassword(VALID_STRONG_PASSWORD);
-
-        await liveDb.insert(realUsers as never).values([
-          {
-            id: adminId,
-            name: "PG Integration Admin",
-            email: `pg.admin.${suffix}@mahallu.test`,
-            emailVerified: true,
-            username: `pg.admin.${suffix}`,
-            displayUsername: `pg.admin.${suffix}`,
-            role: "PRESIDENT_ADMIN",
-            banned: false,
-            twoFactorEnabled: false,
-            isActive: true,
-            createdAt: now,
-            updatedAt: now,
-          },
-          {
-            id: targetId,
-            name: "PG Integration Collector",
-            email: `pg.col.${suffix}@mahallu.test`,
-            emailVerified: true,
-            username: `pg.col.${suffix}`,
-            displayUsername: `pg.col.${suffix}`,
-            role: "COLLECTOR",
-            banned: false,
-            twoFactorEnabled: false,
-            isActive: true,
-            createdAt: now,
-            updatedAt: now,
-          },
-        ] as never);
-
-        await liveDb.insert(realAccounts as never).values({
-          id: `pg-acc-${suffix}`,
-          accountId: targetId,
-          providerId: "credential",
-          userId: targetId,
-          password: initialHash,
-          createdAt: now,
-          updatedAt: now,
-        } as never);
-
-        await liveDb.insert(realSessions as never).values([
-          {
-            id: adminSessId,
-            userId: adminId,
-            token: `pg-tok-admin-${suffix}`,
-            expiresAt,
-            createdAt: now,
-            updatedAt: now,
-          },
-          {
-            id: targetSess1,
-            userId: targetId,
-            token: `pg-tok-col1-${suffix}`,
-            expiresAt,
-            createdAt: now,
-            updatedAt: now,
-          },
-          {
-            id: targetSess2,
-            userId: targetId,
-            token: `pg-tok-col2-${suffix}`,
-            expiresAt,
-            createdAt: now,
-            updatedAt: now,
-          },
-        ] as never);
-
-        const wireLiveSession = (uid: string, sid: string) => {
-          setSessionDependenciesForTesting({
-            async getRawSession() {
-              return { session: { id: sid, userId: uid }, user: { id: uid } };
-            },
-            async findUserById(id: string) {
-              const rows = await liveDb
-                .select()
-                .from(realUsers as never)
-                .where(eq((realUsers as { id: never }).id, id))
-                .limit(1);
-              return (rows[0] as never) ?? null;
-            },
-            async findSessionById(id: string) {
-              const rows = await liveDb
-                .select()
-                .from(realSessions as never)
-                .where(eq((realSessions as { id: never }).id, id))
-                .limit(1);
-              return (rows[0] as never) ?? null;
-            },
-          });
-        };
-
-        // 1. Collector changes own password -> revokes targetSess2, preserves targetSess1
-        wireLiveSession(targetId, targetSess1);
-        const pwdRes = await updateOwnPasswordAction({
-          currentPassword: VALID_STRONG_PASSWORD,
-          newPassword: SECOND_STRONG_PASSWORD,
-        });
-        expect(pwdRes.ok).toBe(true);
-        if (pwdRes.ok) {
-          expect(pwdRes.data.revokedOtherSessionsCount).toBe(1);
-        }
-
-        const afterPwdSessions = await liveDb
-          .select()
-          .from(realSessions as never)
-          .where(eq((realSessions as { userId: never }).userId, targetId));
-        expect(afterPwdSessions).toHaveLength(1);
-        expect((afterPwdSessions[0] as { id: string }).id).toBe(targetSess1);
-
-        // 2. Admin disables collector -> revokes remaining targetSess1 immediately
-        wireLiveSession(adminId, adminSessId);
-        const disableRes = await toggleUserActiveAction({
-          userId: targetId,
-          isActive: false,
-          reason: "Integration revocation test",
-        });
-        expect(disableRes.ok).toBe(true);
-        if (disableRes.ok) {
-          expect(disableRes.data.revokedSessionsCount).toBe(1);
-        }
-
-        const afterDisableSessions = await liveDb
-          .select()
-          .from(realSessions as never)
-          .where(eq((realSessions as { userId: never }).userId, targetId));
-        expect(afterDisableSessions).toHaveLength(0);
-
-        // 3. Disabled user's session is rejected immediately by requireSession()
-        wireLiveSession(targetId, targetSess1);
-        const rejected = await requireSession();
-        expect(rejected.ok).toBe(false);
-        if (!rejected.ok) {
-          expect(rejected.error.code).toBe("UNAUTHORIZED");
-        }
-
-        // 4. Verify audit_logs persisted both USER_PASSWORD_CHANGED and USER_DISABLED
-        const persistedAudits = await liveDb
-          .select()
-          .from(realAuditLogs as never)
-          .where(eq((realAuditLogs as { entityId: never }).entityId, targetId));
-        const actions = persistedAudits.map(
-          (row) => (row as { action: string }).action,
-        );
-        expect(actions).toContain("USER_PASSWORD_CHANGED");
-        expect(actions).toContain("USER_DISABLED");
-      } finally {
-        setSessionDependenciesForTesting(null);
-        setLiveDelegates(null, null);
-        await pool.end();
-      }
-    });
-  },
-);

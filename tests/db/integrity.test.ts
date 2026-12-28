@@ -651,8 +651,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           [r1.rows[0].id, memberAId, fundId],
         );
 
-        // 6. ON DELETE RESTRICT blocks deleting member with receipts (23503)
-        await expectPgErrorCode(client, "sp_restrict_member", "23503", () =>
+        // 6. ON DELETE RESTRICT blocks deleting member with receipts (PG SQLSTATE 23001 restrict_violation)
+        await expectPgErrorCode(client, "sp_restrict_member", "23001", () =>
           client.query(`DELETE FROM members WHERE id = $1`, [memberAId]),
         );
 
