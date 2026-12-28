@@ -25,15 +25,12 @@ export const metadata: Metadata = {
     template: "%s | Mahallu Fund",
   },
   description:
-    "Audit-grade bilingual Mahallu fund, monthly vari collection, cashbook, and dues management platform.",
+    "Bilingual Mahallu fund, monthly vari collection, cashbook, and dues management platform.",
   manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#065F46" },
-    { media: "(prefers-color-scheme: dark)", color: "#0A110F" },
-  ],
+  themeColor: "#047857",
 };
 
 export default function RootLayout({
@@ -59,7 +56,7 @@ export default function RootLayout({
           <div id="main-content" tabIndex={-1} className="min-h-dvh outline-none">
             {children}
           </div>
-          <Toaster position="top-right" richColors closeButton />
+          <Toaster position="bottom-right" richColors closeButton />
         </PreferencesProvider>
       </body>
     </html>

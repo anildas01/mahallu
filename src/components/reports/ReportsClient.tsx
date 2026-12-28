@@ -88,7 +88,7 @@ const PAYMENT_LABELS: Record<PaymentMethod, { en: string; ml: string }> = {
 };
 
 const FUND_OPTIONS = [
-  { value: "ALL", label: "All 6 V1 Funds" },
+  { value: "ALL", label: "All Fund Categories" },
   { value: "MONTHLY_VARI", label: "Monthly Vari (മാസവരി)" },
   { value: "ZAKAT", label: "Zakat (സകാത്ത്)" },
   { value: "SADAQAH", label: "Sadaqah (സ്വദഖ)" },

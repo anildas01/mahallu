@@ -60,6 +60,7 @@ interface CollectorBottomDrawerProps {
   fundCategories: FundCategoryDto[];
   orgSettings: CollectionOrgSettingsDto;
   currentIstDate: string;
+  canDownloadPdf?: boolean;
   onSuccess: (receipt: ReceiptSummaryDto) => void;
   onViewReceipt?: (receiptId: number) => void;
 }
@@ -110,6 +111,7 @@ export function CollectorBottomDrawer({
   fundCategories,
   orgSettings,
   currentIstDate,
+  canDownloadPdf = true,
   onSuccess,
   onViewReceipt,
 }: CollectorBottomDrawerProps) {
@@ -582,12 +584,9 @@ export function CollectorBottomDrawer({
                         aria-hidden="true"
                       />
                       <span>
-                        WhatsApp sharing is disabled because this member has not
-                        granted opt-in{" "}
-                        <strong className="font-semibold">
-                          WHATSAPP_RECEIPTS
-                        </strong>{" "}
-                        consent (or has no valid +91 mobile number on file).
+                        WhatsApp sharing is unavailable because this member has
+                        not opted in to WhatsApp receipts or has no mobile
+                        number on file.
                       </span>
                     </div>
                   )}
@@ -597,7 +596,10 @@ export function CollectorBottomDrawer({
                       <Button
                         type="button"
                         variant="outline"
-                        className="w-full"
+                        className={cn(
+                          "w-full",
+                          !canDownloadPdf && "sm:col-span-2",
+                        )}
                         onClick={() => onViewReceipt(savedReceipt.id)}
                       >
                         <Printer className="size-4" aria-hidden="true" />
@@ -605,20 +607,25 @@ export function CollectorBottomDrawer({
                       </Button>
                     )}
 
-                    <Button
-                      variant="outline"
-                      className={cn("w-full", !onViewReceipt && "sm:col-span-2")}
-                      asChild
-                    >
-                      <a
-                        href={`/api/exports/pdf?type=receipt&receiptId=${savedReceipt.id}&lang=bilingual`}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                    {canDownloadPdf && (
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full",
+                          !onViewReceipt && "sm:col-span-2",
+                        )}
+                        asChild
                       >
-                        <ExternalLink className="size-4" aria-hidden="true" />
-                        <span>{t(locale, "drawer.downloadPdf")}</span>
-                      </a>
-                    </Button>
+                        <a
+                          href={`/api/exports/pdf?type=receipt&receiptId=${savedReceipt.id}&lang=bilingual`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink className="size-4" aria-hidden="true" />
+                          <span>{t(locale, "drawer.downloadPdf")}</span>
+                        </a>
+                      </Button>
+                    )}
                   </div>
                 </div>
               </div>

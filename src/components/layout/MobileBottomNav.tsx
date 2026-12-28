@@ -108,7 +108,7 @@ export function MobileBottomNav({ role }: MobileBottomNavProps) {
             className={cn(
               "flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
               isHomeActive
-                ? "bg-secondary text-primary"
+                ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -122,7 +122,7 @@ export function MobileBottomNav({ role }: MobileBottomNavProps) {
             className={cn(
               "flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
               isCollectActive
-                ? "bg-secondary text-primary"
+                ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -136,7 +136,7 @@ export function MobileBottomNav({ role }: MobileBottomNavProps) {
             className={cn(
               "flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
               isMembersActive
-                ? "bg-secondary text-primary"
+                ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -152,7 +152,7 @@ export function MobileBottomNav({ role }: MobileBottomNavProps) {
             className={cn(
               "flex min-h-11 min-w-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
               isMoreActive || moreOpen
-                ? "bg-secondary text-primary"
+                ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

@@ -148,21 +148,21 @@ export function AuditLogClient({ initialResult }: AuditLogClientProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="motion-fade-up space-y-6">
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Badge variant="default">Append-Only Ledger</Badge>
-            <Badge variant="outline" className="tabular-nums">
+            <Badge variant="success">Verified Activity</Badge>
+            <Badge variant="secondary" className="tabular-nums">
               {result.total} Entries
             </Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Immutable Audit Log
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+            Committee Audit Log
           </h1>
-          <p className="lang-ml text-sm font-medium text-primary sm:text-base">
-            ഓഡിറ്റ് ലോഗ് — എല്ലാ സാമ്പത്തിക ഇടപാടുകളുടെയും കയറ്റുമതികളുടെയും
-            രേഖകൾ
+          <p className="lang-ml text-sm text-muted-foreground">
+            ഓഡിറ്റ് ലോഗ് — എല്ലാ സാമ്പത്തിക ഇടപാടുകളുടെയും റിപ്പോർട്ട്
+            എക്സ്പോർട്ടുകളുടെയും രേഖകൾ
           </p>
         </div>
 
@@ -179,11 +179,11 @@ export function AuditLogClient({ initialResult }: AuditLogClientProps) {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
             <Filter className="size-4 text-primary" aria-hidden="true" />
-            Filter Audit Trail
+            Filter Activity History
           </CardTitle>
           <CardDescription>
-            Dates use strict Asia/Kolkata (IST) bounds. Page size is bounded to
-            at most 100 entries.
+            Filter receipts, expenses, member updates, and report exports by
+            category or date range.
           </CardDescription>
         </CardHeader>
         <CardContent>

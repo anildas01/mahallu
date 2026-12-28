@@ -100,6 +100,14 @@ export const TRANSLATIONS = {
   "controls.darkMode": { en: "Switch to dark mode", ml: "ഡാർക്ക് മോഡ്" },
 
   // Navigation
+  "nav.group.overview": { en: "Overview", ml: "അവലോകനം" },
+  "nav.group.operations": { en: "Operations", ml: "പ്രവർത്തനങ്ങൾ" },
+  "nav.group.finance": { en: "Reports & Finance", ml: "റിപ്പോർട്ടുകളും കണക്കും" },
+  "nav.group.admin": { en: "Administration", ml: "ഭരണം" },
+  "topbar.recordCollection": {
+    en: "Record Collection",
+    ml: "പിരിവ് ചേർക്കുക",
+  },
   "nav.dashboard": { en: "Dashboard", ml: "ഡാഷ്‌ബോർഡ്" },
   "nav.home": { en: "Home", ml: "ഹോം" },
   "nav.collections": { en: "Collections", ml: "പിരിവ്" },
@@ -181,29 +189,46 @@ export const TRANSLATIONS = {
   },
   "dashboard.variPending": { en: "Vari Pending", ml: "മാസവരി കുടിശ്ശിക" },
   "dashboard.openingBalance": { en: "Opening Balance", ml: "പ്രാരംഭ ബാലൻസ്" },
+  "dashboard.monthlyCollected": {
+    en: "Monthly Collected",
+    ml: "മാസത്തെ പിരിവ്",
+  },
+  "dashboard.monthlyExpenses": {
+    en: "Monthly Expenses",
+    ml: "മാസത്തെ ചെലവ്",
+  },
+  "dashboard.netTreasuryBalance": {
+    en: "Net Treasury Balance",
+    ml: "ട്രഷറി ബാലൻസ്",
+  },
+  "dashboard.pendingVari": { en: "Pending Vari", ml: "മാസവരി കുടിശ്ശിക" },
   "dashboard.monthlyInflows": { en: "Monthly Inflows", ml: "മാസത്തെ വരവ്" },
   "dashboard.monthlyOutflows": { en: "Monthly Outflows", ml: "മാസത്തെ ചെലവ്" },
   "dashboard.closingBalance": { en: "Closing Balance", ml: "അന്തിമ ബാലൻസ്" },
   "dashboard.variArrears": { en: "Vari Arrears", ml: "കുടിശ്ശിക" },
+  "dashboard.incomeVsExpenses": {
+    en: "Monthly Income vs. Expenses",
+    ml: "പ്രതിമാസ വരവും ചെലവും",
+  },
   "dashboard.modeSplitCollector": {
-    en: "My Collection Mode Split (Cash vs UPI)",
-    ml: "എന്റെ പണമടവ് രീതി വിഭജനം (ക്യാഷ് / യുപിഐ)",
+    en: "My Collection Mode Split",
+    ml: "എന്റെ പണമടവ് രീതി വിഭജനം",
   },
   "dashboard.modeSplitTreasury": {
-    en: "Cash vs UPI & Bank Split",
-    ml: "ക്യാഷ് / യുപിഐ / ബാങ്ക് വിഭജനം",
+    en: "Payment Mode Split",
+    ml: "പണമടവ് രീതി വിഭജനം",
   },
   "dashboard.fundBreakdown": {
-    en: "6 V1 Fund Heads Breakdown",
-    ml: "ആറ് മഹല്ല് ഫണ്ട് വിഭാഗങ്ങൾ",
+    en: "Fund Categories Breakdown",
+    ml: "മഹല്ല് ഫണ്ട് വിഭാഗങ്ങൾ",
   },
   "dashboard.streamCollector": {
-    en: "My Recent Receipts Stream",
-    ml: "എന്റെ സമീപകാല രസീതുകൾ",
+    en: "Recent Receipts",
+    ml: "സമീപകാല രസീതുകൾ",
   },
   "dashboard.streamTreasury": {
-    en: "Monthly Cashbook Stream",
-    ml: "പ്രതിമാസ ക്യാഷ്ബുക്ക് രേഖകൾ",
+    en: "Recent Collections & Activity",
+    ml: "സമീപകാല പിരിവുകളും ഇടപാടുകളും",
   },
   "dashboard.fullReports": { en: "Full Reports", ml: "പൂർണ്ണ റിപ്പോർട്ടുകൾ" },
   "dashboard.exportPdf": { en: "Export PDF", ml: "PDF ഡൗൺലോഡ്" },
@@ -243,8 +268,8 @@ export const TRANSLATIONS = {
     ml: "മറ്റ് ഫണ്ട് സംഭാവനകൾ",
   },
   "drawer.collectionDate": {
-    en: "Collection Date (IST)",
-    ml: "പിരിവ് തീയതി (IST)",
+    en: "Collection Date",
+    ml: "പിരിവ് തീയതി",
   },
   "drawer.remarks": { en: "Remarks (optional)", ml: "കുറിപ്പ് (ഐച്ഛികം)" },
   "drawer.showQr": { en: "Show UPI QR", ml: "UPI QR കാണിക്കുക" },
@@ -266,8 +291,8 @@ export const TRANSLATIONS = {
     ml: "വെള്ളിയാഴ്ച / കമ്മിറ്റി ബാച്ച് പിരിവ്",
   },
   "batch.subtitle": {
-    en: "Rapidly record up to 60 household receipts in one atomic transaction.",
-    ml: "ഒറ്റ ഇടപാടിൽ 60 കുടുംബ രസീതുകൾ വരെ വേഗത്തിൽ രേഖപ്പെടുത്താം.",
+    en: "Record up to 60 household receipts quickly in one batch entry.",
+    ml: "ഒറ്റ ബാച്ചിൽ 60 കുടുംബ രസീതുകൾ വരെ വേഗത്തിൽ രേഖപ്പെടുത്താം.",
   },
   "batch.addMember": {
     en: "Add Household / Member",
@@ -275,7 +300,7 @@ export const TRANSLATIONS = {
   },
   "batch.add": { en: "Add", ml: "ചേർക്കുക" },
   "batch.addPending": { en: "Add Pending", ml: "കുടിശ്ശിക ചേർക്കുക" },
-  "batch.date": { en: "Batch Date (IST)", ml: "ബാച്ച് തീയതി (IST)" },
+  "batch.date": { en: "Batch Date", ml: "ബാച്ച് തീയതി" },
   "batch.cashTotal": { en: "Cash Total", ml: "ക്യാഷ് ആകെ" },
   "batch.upiTotal": { en: "UPI Total", ml: "യുപിഐ ആകെ" },
   "batch.bankCheque": { en: "Bank / Cheque", ml: "ബാങ്ക് / ചെക്ക്" },
@@ -300,8 +325,8 @@ export const TRANSLATIONS = {
     ml: "വരി പിരിവും രസീത് രജിസ്റ്ററും",
   },
   "collections.subtitle": {
-    en: "Record immutable receipts with sequential numbering, partial Cash/UPI installments, and DPDP-safe WhatsApp confirmations.",
-    ml: "തുടർച്ചയായ രസീത് നമ്പർ, ക്യാഷ്/യുപിഐ ഭാഗിക അടവ്, സുരക്ഷിത വാട്സ്ആപ്പ് അറിയിപ്പ് എന്നിവയോടെ രസീതുകൾ രേഖപ്പെടുത്താം.",
+    en: "Record numbered receipts, Cash or UPI installments, and optional WhatsApp confirmations.",
+    ml: "ക്രമനമ്പറുള്ള രസീതുകൾ, ക്യാഷ്/യുപിഐ അടവുകൾ, വാട്സ്ആപ്പ് അറിയിപ്പ് എന്നിവ എളുപ്പത്തിൽ രേഖപ്പെടുത്താം.",
   },
   "collections.batchMode": {
     en: "Friday Batch Mode",
@@ -403,7 +428,7 @@ export const TRANSLATIONS = {
   "receipt.downloadPdf": { en: "Download PDF", ml: "PDF ഡൗൺലോഡ്" },
   "receipt.receivedFrom": { en: "Received From", ml: "പേര്" },
   "receipt.houseWard": { en: "House & Ward", ml: "വീട്ടുപേര് & വാർഡ്" },
-  "receipt.dateIst": { en: "Receipt Date (IST)", ml: "തീയതി (IST)" },
+  "receipt.dateIst": { en: "Receipt Date", ml: "തീയതി" },
   "receipt.paymentMode": { en: "Payment Mode", ml: "പണമടച്ച രീതി" },
   "receipt.fundHead": { en: "Fund Head", ml: "ഫണ്ട് വിഭാഗം" },
   "receipt.period": { en: "Period", ml: "കാലയളവ്" },

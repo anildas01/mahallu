@@ -213,18 +213,14 @@ export function UserManagementClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="motion-fade-up space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
             Committee Users &amp; Roles
           </h1>
-          <p className="lang-ml text-base font-medium text-primary">
-            കമ്മിറ്റി ഉപയോക്താക്കളും ചുമതലകളും
-          </p>
           <p className="text-sm text-muted-foreground">
-            Manage 5-role Mahallu access. Role changes and account disabling
-            revoke active sessions immediately.
+            Manage office-bearer accounts and committee access levels.
           </p>
         </div>
 

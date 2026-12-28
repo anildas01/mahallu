@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
-  Building2,
   ChevronLeft,
   ChevronRight,
   Loader2,
@@ -227,37 +226,26 @@ export function MembersDirectoryClient({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary" className="tabular-nums">
+            <Badge variant="success" className="tabular-nums">
               <Users className="size-3" aria-hidden="true" />
               {directory.totalCount} {t(locale, "members.members")}
             </Badge>
-            <Badge variant="outline">{t(locale, "members.dpdpMasked")}</Badge>
+            <Badge variant="secondary">
+              <ShieldCheck className="size-3" aria-hidden="true" />
+              {locale === "ml" ? "ഫോൺ സുരക്ഷ സജീവം" : "Privacy Protected"}
+            </Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
             {t(locale, "members.title")}
           </h1>
-          <p className="lang-ml text-base font-medium text-primary">
+          <p className="text-sm text-muted-foreground">
             {locale === "ml"
-              ? t("en", "members.title")
-              : t("ml", "members.title")}
+              ? "മഹല്ല് കുടുംബങ്ങളും അംഗങ്ങളും പ്രതിമാസ വരി നിരക്കുകളും"
+              : "Household register, monthly vari schedules, and member ledgers"}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {canCreateOrEdit && (
-            <Button variant="outline" asChild>
-              <Link href="/settings/organization">
-                <Building2 className="size-4" aria-hidden="true" />
-                <span>{t(locale, "members.settings")}</span>
-              </Link>
-            </Button>
-          )}
-          <Button variant="outline" asChild>
-            <Link href="/privacy">
-              <ShieldCheck className="size-4" aria-hidden="true" />
-              <span>{t(locale, "nav.privacy")}</span>
-            </Link>
-          </Button>
           {canCreateOrEdit && (
             <AddMemberDialog
               households={households}
@@ -275,8 +263,9 @@ export function MembersDirectoryClient({
             {t(locale, "members.searchTitle")}
           </CardTitle>
           <CardDescription>
-            Server-side search across English/Malayalam names, house names,
-            member codes, and mobile digits (masked in bulk list per DPDP).
+            {locale === "ml"
+              ? "പേര്, വീട്ടുപേര്, അംഗത്വ കോഡ് അല്ലെങ്കിൽ വാർഡ് പ്രകാരം തിരയുക."
+              : "Find households and members by English or Malayalam name, house, member code, or ward."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">

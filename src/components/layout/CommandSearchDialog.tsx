@@ -134,18 +134,21 @@ export function CommandSearchDialog({ className }: CommandSearchDialogProps) {
         onClick={() => handleOpenChange(true)}
         aria-label={t(locale, "search.title")}
         className={cn(
-          "inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-muted/60 px-2.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-w-44 sm:justify-between sm:px-3",
+          "inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-muted/45 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/85 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-w-44 sm:justify-between sm:px-3",
           className,
         )}
       >
         <span className="inline-flex items-center gap-2">
-          <Search className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <Search
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
           <span className="hidden truncate sm:inline">
             {t(locale, "search.trigger")}
           </span>
         </span>
-        <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground sm:inline-block">
-          Ctrl K
+        <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground shadow-2xs sm:inline-block">
+          ⌘K
         </kbd>
       </button>
 

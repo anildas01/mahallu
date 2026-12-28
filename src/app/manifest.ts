@@ -5,11 +5,11 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Mahallu Fund — Community Treasury & Vari Ledger",
     short_name: "Mahallu Fund",
     description:
-      "Audit-grade bilingual Mahallu fund, monthly vari collection, cashbook, and dues management platform.",
+      "Bilingual Mahallu fund, monthly vari collection, cashbook, and dues management platform.",
     start_url: "/dashboard",
     display: "standalone",
-    background_color: "#F7FAF8",
-    theme_color: "#065F46",
+    background_color: "#F8FAFC",
+    theme_color: "#047857",
     lang: "en-IN",
     icons: [
       {

@@ -48,8 +48,8 @@ export default async function SecuritySettingsPage() {
             Signed-In Committee Profile
           </CardTitle>
           <CardDescription>
-            Session lifetime is strictly 8 hours with automatic server-side
-            revocation whenever credentials or roles change.
+            Review your committee role and update your password regularly to
+            keep Mahallu records protected.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 text-sm sm:grid-cols-2">

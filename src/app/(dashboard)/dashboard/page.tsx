@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getDashboardSummaryAction } from "@/actions/report.actions";
+import {
+  getCashbookReportAction,
+  getDashboardSummaryAction,
+} from "@/actions/report.actions";
 import { DashboardClient } from "@/components/reports/DashboardClient";
 import {
   Card,
@@ -10,11 +13,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getCurrentIstYearMonth } from "@/lib/dates";
-import { ALL_ROLES } from "@/lib/rbac";
+import { ALL_ROLES, canRolePerform } from "@/lib/rbac";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Treasury Dashboard",
+  title: "Dashboard",
 };
 
 interface DashboardPageProps {
@@ -48,29 +51,55 @@ export default async function DashboardPage({
       : currentYm.month;
   const wardNo = params.wardNo?.trim() || undefined;
 
-  const summaryResult = await getDashboardSummaryAction({
-    year,
-    month,
-    wardNo,
-  });
+  const canViewTreasuryCashbook = canRolePerform(
+    authResult.actor.role,
+    "reports.cashbook",
+  );
+
+  const [summaryResult, yearlyResult] = await Promise.all([
+    getDashboardSummaryAction({
+      year,
+      month,
+      wardNo,
+    }),
+    canViewTreasuryCashbook
+      ? getCashbookReportAction({
+          mode: "yearly",
+          year,
+          includeEntries: true,
+        })
+      : Promise.resolve(null),
+  ]);
 
   if (!summaryResult.ok) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Unable to Load Treasury Dashboard</CardTitle>
+          <CardTitle>Unable to Load Dashboard</CardTitle>
           <CardDescription>{summaryResult.error.message}</CardDescription>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          Please refresh the page or verify your database connection.
+          Please refresh the page and try again.
         </CardContent>
       </Card>
     );
   }
 
+  const initialYearlyMonths =
+    yearlyResult && yearlyResult.ok && yearlyResult.data.yearly
+      ? yearlyResult.data.yearly.months
+      : [];
+
+  const initialYearRecentEntries =
+    yearlyResult && yearlyResult.ok
+      ? yearlyResult.data.entries.slice(0, 10)
+      : [];
+
   return (
     <DashboardClient
       initialData={summaryResult.data}
+      initialYearlyMonths={initialYearlyMonths}
+      initialYearRecentEntries={initialYearRecentEntries}
       actor={{
         name: authResult.actor.name,
         role: authResult.actor.role,

@@ -127,18 +127,18 @@ export function OfficialReceipt({
         </div>
       </div>
 
-      {/* Printable Official Receipt Sheet */}
+      {/* Printable Official Receipt Sheet — Institutional Double-Border Styling */}
       <article
         aria-label={`Official Receipt ${receiptDisplay}`}
         className={cn(
-          "mx-auto overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm print:border-0 print:shadow-none",
+          "mx-auto overflow-hidden rounded-xl border-2 border-emerald-900/20 bg-card text-card-foreground ring-4 ring-emerald-900/5 shadow-[0_2px_10px_rgba(15,23,42,0.06)] dark:border-emerald-700/40 dark:ring-emerald-500/10 print:border print:border-slate-800 print:ring-0 print:shadow-none",
           printFormat === "thermal"
             ? "max-w-[84mm] text-xs"
             : "max-w-2xl text-sm",
         )}
       >
-        {/* Emerald Crest Header */}
-        <header className="bg-primary px-5 py-4 text-primary-foreground">
+        {/* Deep Kerala Emerald Institutional Crest Header */}
+        <header className="bg-gradient-to-r from-[#064E3B] to-[#065F46] px-5 py-4 text-white">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <span className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-foreground/15 text-primary-foreground print:hidden">

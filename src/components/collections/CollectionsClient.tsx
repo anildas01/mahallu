@@ -1008,6 +1008,7 @@ export function CollectionsClient({
         fundCategories={fundCategories}
         orgSettings={orgSettings}
         currentIstDate={currentIstDate}
+        canDownloadPdf={actorRole !== "COLLECTOR"}
         onSuccess={() => {
           void fetchPending(pendingPage, memberSearch, wardFilter, onlyPending);
           void fetchReceipts(
@@ -1245,16 +1246,18 @@ export function CollectionsClient({
                   </span>
                 </Button>
 
-                <Button variant="default" asChild>
-                  <a
-                    href={`/api/exports/pdf?type=receipt&receiptId=${receiptDetail.id}&lang=bilingual`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <ExternalLink className="size-4" aria-hidden="true" />
-                    <span>{t(locale, "receipt.downloadPdf")}</span>
-                  </a>
-                </Button>
+                {actorRole !== "COLLECTOR" && (
+                  <Button variant="default" asChild>
+                    <a
+                      href={`/api/exports/pdf?type=receipt&receiptId=${receiptDetail.id}&lang=bilingual`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink className="size-4" aria-hidden="true" />
+                      <span>{t(locale, "receipt.downloadPdf")}</span>
+                    </a>
+                  </Button>
+                )}
               </DialogFooter>
             </div>
           )}
@@ -1279,10 +1282,10 @@ export function CollectionsClient({
               <span>Void Receipt #{voidTarget?.receiptNo ?? "—"}</span>
             </DialogTitle>
             <DialogDescription>
-              Receipts are never deleted. Voiding marks this entry as{" "}
-              <strong>VOIDED</strong>, preserves the official receipt number,
-              reverses the member&apos;s settled balance, and writes an
-              immutable audit log.
+              Receipts are never erased. Voiding marks this receipt as{" "}
+              <strong>VOIDED</strong>, preserves its receipt number, restores
+              the member&apos;s balance, and records the reason in the audit
+              history.
             </DialogDescription>
           </DialogHeader>
 

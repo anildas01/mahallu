@@ -71,12 +71,7 @@ function readStoredTheme(): AppTheme {
   if (fromCookie === "dark" || fromCookie === "light") {
     return fromCookie;
   }
-  if (
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-color-scheme: dark)").matches
-  ) {
-    return "dark";
-  }
+  // Light-First default: ignore OS dark preference until user explicitly toggles theme
   return "light";
 }
 

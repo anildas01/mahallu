@@ -34,7 +34,7 @@ export default async function UsersPage() {
               <ShieldAlert className="size-5" aria-hidden="true" />
             </div>
             <h1 className="text-xl leading-tight font-semibold tracking-tight">
-              Access Restricted (403 Forbidden)
+              Committee Access Restricted
             </h1>
             <p className="lang-ml text-sm font-medium text-destructive">
               പ്രവേശനാനുമതിയില്ല — പ്രസിഡന്റ് / അഡ്മിൻ മാത്രം
