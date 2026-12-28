@@ -1,0 +1,162 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================================
+ * MAHALLU FUND v2 — "Kerala Emerald & Warm Alabaster" Design Tokens
+ * All foreground/background pairs verified >= 4.5:1 WCAG 2.2 AA contrast.
+ * ============================================================================ */
+
+:root {
+  /* Core Surfaces */
+  --background: #f7faf8;
+  --foreground: #0d1f1a;
+  --card: #ffffff;
+  --card-foreground: #0d1f1a;
+  --popover: #ffffff;
+  --popover-foreground: #0d1f1a;
+
+  /* Brand & Accent */
+  --primary: #065f46;
+  --primary-foreground: #ffffff;
+  --secondary: #e7f3ee;
+  --secondary-foreground: #064e3b;
+  --muted: #edf4f0;
+  --muted-foreground: #475e56;
+  --accent: #9a4d09;
+  --accent-foreground: #ffffff;
+
+  /* Semantic Status Tokens (WCAG 2.2 AA >= 4.5:1) */
+  --success: #047857;
+  --success-foreground: #ffffff;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --warning: #92400e;
+  --warning-foreground: #ffffff;
+  --info: #1d4ed8;
+  --info-foreground: #ffffff;
+
+  /* Borders, Inputs & Focus Ring */
+  --border: #d2e0d9;
+  --input: #c4d6cd;
+  --ring: #065f46;
+
+  /* Radii */
+  --radius: 0.625rem;
+}
+
+.dark {
+  /* Core Surfaces */
+  --background: #0a110f;
+  --foreground: #ecf5f1;
+  --card: #121e1b;
+  --card-foreground: #ecf5f1;
+  --popover: #121e1b;
+  --popover-foreground: #ecf5f1;
+
+  /* Brand & Accent */
+  --primary: #10b981;
+  --primary-foreground: #052e1e;
+  --secondary: #1a2c27;
+  --secondary-foreground: #d7ebe3;
+  --muted: #162622;
+  --muted-foreground: #9bb5ab;
+  --accent: #f59e0b;
+  --accent-foreground: #1f1202;
+
+  /* Semantic Status Tokens (WCAG 2.2 AA >= 4.5:1) */
+  --success: #10b981;
+  --success-foreground: #052e1e;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #1f1202;
+  --info: #60a5fa;
+  --info-foreground: #081833;
+
+  /* Borders, Inputs & Focus Ring */
+  --border: #233832;
+  --input: #2a423b;
+  --ring: #10b981;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-plus-jakarta-sans), var(--font-noto-sans-malayalam),
+    system-ui, -apple-system, sans-serif;
+  --font-malayalam: var(--font-noto-sans-malayalam), var(--font-plus-jakarta-sans),
+    sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    background-color: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    min-height: 100dvh;
+  }
+}
+
+/* Financial numeral alignment */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Malayalam script vertical legibility (chillaksharam & stacked ligatures) */
+.lang-ml {
+  font-family: var(--font-noto-sans-malayalam), var(--font-plus-jakarta-sans),
+    sans-serif;
+  line-height: 1.55;
+}
+
+/* WCAG 2.2 Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
