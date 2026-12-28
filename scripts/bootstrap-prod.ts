@@ -32,7 +32,9 @@ export async function runProductionBootstrap(): Promise<void> {
   assertSecureRuntimeEnv(process.env);
 
   const connectionString =
-    process.env.DATABASE_ADMIN_URL?.trim() || process.env.DATABASE_URL?.trim();
+    process.env.DATABASE_ADMIN_URL?.trim() ||
+    process.env.DIRECT_URL?.trim() ||
+    process.env.DATABASE_URL?.trim();
 
   if (!connectionString) {
     throw new Error(

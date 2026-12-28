@@ -91,10 +91,17 @@ export function getServerEnv(
   const parsed = serverEnvSchema.safeParse({
     NODE_ENV: env.NODE_ENV || undefined,
     DATABASE_URL: env.DATABASE_URL,
-    DATABASE_ADMIN_URL: env.DATABASE_ADMIN_URL || undefined,
+    DATABASE_ADMIN_URL:
+      env.DATABASE_ADMIN_URL || env.DIRECT_URL || undefined,
     DATABASE_CA_CERT: env.DATABASE_CA_CERT ?? "",
-    BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET,
-    BETTER_AUTH_URL: env.BETTER_AUTH_URL,
+    BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET || env.AUTH_SECRET,
+    BETTER_AUTH_URL:
+      env.BETTER_AUTH_URL ||
+      (env.VERCEL_BRANCH_URL
+        ? `https://${env.VERCEL_BRANCH_URL}`
+        : env.VERCEL_URL
+          ? `https://${env.VERCEL_URL}`
+          : undefined),
     APP_TIMEZONE: env.APP_TIMEZONE || undefined,
   });
 

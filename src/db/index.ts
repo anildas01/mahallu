@@ -1,3 +1,4 @@
+import tls from "node:tls";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool, type PoolConfig } from "pg";
 import { FatalSecurityError, assertSecureRuntimeEnv } from "@/lib/env";
@@ -105,7 +106,10 @@ export function buildPoolConfig(
     idleTimeoutMillis: DB_POOL_DEFAULTS.idleTimeoutMillis,
     connectionTimeoutMillis: DB_POOL_DEFAULTS.connectionTimeoutMillis,
     ssl: normalizedCa
-      ? { rejectUnauthorized: true, ca: normalizedCa }
+      ? {
+          rejectUnauthorized: true,
+          ca: [...tls.rootCertificates, normalizedCa],
+        }
       : { rejectUnauthorized: true },
   };
 }
