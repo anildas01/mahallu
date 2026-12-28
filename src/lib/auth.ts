@@ -57,6 +57,7 @@ export const auth = betterAuth({
         max: AUTH_RATE_LIMIT_CONFIG.max,
       },
       "/get-session": false,
+      "/ok": false,
     },
   },
   user: {
