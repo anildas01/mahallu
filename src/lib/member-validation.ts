@@ -443,8 +443,8 @@ export const createHouseholdAndMemberSchema = z
           error: "Invalid DPDP consent purpose.",
         }),
       )
-      .min(1, "At least CORE_LEDGER consent is required.")
-      .refine((arr) => arr.includes("CORE_LEDGER"), {
+      .default(["CORE_LEDGER", "WHATSAPP_RECEIPTS"])
+      .refine((arr) => arr.length >= 1 && arr.includes("CORE_LEDGER"), {
         message:
           "Core Vari & Fund Ledger (CORE_LEDGER) consent is mandatory to enroll a member.",
       })

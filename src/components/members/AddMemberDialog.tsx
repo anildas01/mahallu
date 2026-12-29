@@ -86,6 +86,7 @@ export function AddMemberDialog({
     useState<ConsentChannel>("PAPER_FORM");
   const [selectedConsents, setSelectedConsents] = useState<ConsentPurpose[]>([
     "CORE_LEDGER",
+    "WHATSAPP_RECEIPTS",
   ]);
 
   function resetForm() {
@@ -105,7 +106,7 @@ export function AddMemberDialog({
     setIsHeadOfHousehold(true);
     setIsAdultAttested(false);
     setConsentChannel("PAPER_FORM");
-    setSelectedConsents(["CORE_LEDGER"]);
+    setSelectedConsents(["CORE_LEDGER", "WHATSAPP_RECEIPTS"]);
     setFormError(null);
     setFieldErrors({});
   }

@@ -1738,13 +1738,22 @@ export async function commitMatrixWorkbookImport(params: {
         if (planned.status === "ACTIVE") membersCreated++;
         else formerMembersCreated++;
 
-        await tx.insert(memberConsents).values({
-          memberId,
-          purpose: "CORE_LEDGER",
-          policyVersion,
-          channel: "EXCEL_IMPORT",
-          grantedByUserId: params.actor.userId,
-        });
+        await tx.insert(memberConsents).values([
+          {
+            memberId,
+            purpose: "CORE_LEDGER",
+            policyVersion,
+            channel: "EXCEL_IMPORT",
+            grantedByUserId: params.actor.userId,
+          },
+          {
+            memberId,
+            purpose: "WHATSAPP_RECEIPTS",
+            policyVersion,
+            channel: "EXCEL_IMPORT",
+            grantedByUserId: params.actor.userId,
+          },
+        ]);
       }
 
       memberIdByCode.set(planned.memberCode, memberId);

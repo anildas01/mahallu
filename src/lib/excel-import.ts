@@ -1151,13 +1151,22 @@ export async function commitExcelImport(params: {
           })
           .onConflictDoNothing();
 
-        await tx.insert(memberConsents).values({
-          memberId: mId,
-          purpose: "CORE_LEDGER",
-          policyVersion: DEFAULT_ORGANIZATION_SETTINGS.privacyPolicyVersion,
-          channel: "EXCEL_IMPORT",
-          grantedByUserId: params.actor.userId,
-        });
+        await tx.insert(memberConsents).values([
+          {
+            memberId: mId,
+            purpose: "CORE_LEDGER",
+            policyVersion: DEFAULT_ORGANIZATION_SETTINGS.privacyPolicyVersion,
+            channel: "EXCEL_IMPORT",
+            grantedByUserId: params.actor.userId,
+          },
+          {
+            memberId: mId,
+            purpose: "WHATSAPP_RECEIPTS",
+            policyVersion: DEFAULT_ORGANIZATION_SETTINGS.privacyPolicyVersion,
+            channel: "EXCEL_IMPORT",
+            grantedByUserId: params.actor.userId,
+          },
+        ]);
       }
 
       if (row.receipt) {
