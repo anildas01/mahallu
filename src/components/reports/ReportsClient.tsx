@@ -4,10 +4,9 @@ import { useState, useTransition } from "react";
 import {
   BookOpen,
   CalendarRange,
-  Download,
   FileSpreadsheet,
-  FileText,
   Loader2,
+  Printer,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +18,7 @@ import {
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportPdfButton } from "@/components/ui/ExportPdfButton";
 import {
   Card,
   CardContent,
@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/table";
 import type { PaymentMethod } from "@/db/schema";
 import { formatDateIst } from "@/lib/dates";
+import { downloadExportFile } from "@/lib/download-file";
 import { formatRupeesIn, t } from "@/lib/i18n";
 import type { DuesRegisterReport } from "@/lib/reporting-engine";
 import { cn } from "@/lib/utils";
@@ -288,18 +289,34 @@ export function ReportsClient({
               </Select>
             </div>
 
-            <Button variant="outline" asChild>
-              <a href={buildExportQuery("excel")} download>
-                <FileSpreadsheet className="size-4" aria-hidden="true" />
-                {t(locale, "reports.exportExcel")}
-              </a>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                void downloadExportFile(
+                  buildExportQuery("excel"),
+                  `mahallu-${activeTab}-${year}.xlsx`,
+                )
+              }
+            >
+              <FileSpreadsheet className="size-4" aria-hidden="true" />
+              <span>{t(locale, "reports.exportExcel")}</span>
             </Button>
 
-            <Button asChild>
-              <a href={buildExportQuery("pdf")} download>
-                <FileText className="size-4" aria-hidden="true" />
-                {t(locale, "reports.exportPdf")}
-              </a>
+            <ExportPdfButton
+              href={buildExportQuery("pdf")}
+              filename={`mahallu-${activeTab}-${year}-${pdfLang}.pdf`}
+              label={t(locale, "reports.exportPdf")}
+              onPrintFallback={() => window.print()}
+            />
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.print()}
+            >
+              <Printer className="size-4" aria-hidden="true" />
+              <span>{t(locale, "receipt.printA5")}</span>
             </Button>
           </div>
         )}
@@ -1013,30 +1030,31 @@ export function ReportsClient({
                         {canExport && (
                           <TableCell className="text-right">
                             <div className="inline-flex items-center gap-1">
-                              <Button variant="ghost" size="sm" asChild>
-                                <a
-                                  href={`/api/exports/excel?type=member&memberId=${row.memberId}`}
-                                  download
-                                  aria-label={`Export Excel ledger for ${row.nameEn}`}
-                                >
-                                  <FileSpreadsheet
-                                    className="size-3.5"
-                                    aria-hidden="true"
-                                  />
-                                </a>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                aria-label={`Export Excel ledger for ${row.nameEn}`}
+                                onClick={() =>
+                                  void downloadExportFile(
+                                    `/api/exports/excel?type=member&memberId=${row.memberId}`,
+                                    `mahallu-member-${row.memberId}.xlsx`,
+                                  )
+                                }
+                              >
+                                <FileSpreadsheet
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
                               </Button>
-                              <Button variant="ghost" size="sm" asChild>
-                                <a
-                                  href={`/api/exports/pdf?type=member&memberId=${row.memberId}&lang=${pdfLang}`}
-                                  download
-                                  aria-label={`Export PDF ledger for ${row.nameEn}`}
-                                >
-                                  <Download
-                                    className="size-3.5"
-                                    aria-hidden="true"
-                                  />
-                                </a>
-                              </Button>
+                              <ExportPdfButton
+                                href={`/api/exports/pdf?type=member&memberId=${row.memberId}&lang=${pdfLang}`}
+                                filename={`mahallu-member-${row.memberId}-${pdfLang}.pdf`}
+                                variant="ghost"
+                                size="sm"
+                                iconOnly
+                                aria-label={`Export PDF ledger for ${row.nameEn}`}
+                              />
                             </div>
                           </TableCell>
                         )}

@@ -6,6 +6,7 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  FileSpreadsheet,
   Loader2,
   Phone,
   Search,
@@ -233,6 +234,14 @@ export function MembersDirectoryClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {(actorRole === "PRESIDENT_ADMIN" || actorRole === "TREASURER") && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/settings/import">
+                <FileSpreadsheet className="size-4" aria-hidden="true" />
+                <span>{t(locale, "nav.importExcel")}</span>
+              </Link>
+            </Button>
+          )}
           {canCreateOrEdit && (
             <AddMemberDialog
               households={households}

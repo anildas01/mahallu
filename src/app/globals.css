@@ -226,3 +226,32 @@ html.lang-ml body,
     scroll-behavior: auto !important;
   }
 }
+
+/* Crisp Print / Save-as-PDF Fallback Styles */
+@page {
+  size: auto;
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  aside,
+  nav,
+  header[data-app-topbar="true"],
+  .print\:hidden {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+}

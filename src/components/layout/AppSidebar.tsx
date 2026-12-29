@@ -6,6 +6,7 @@ import {
   Building2,
   ClipboardList,
   FileBarChart2,
+  FileSpreadsheet,
   HandCoins,
   KeyRound,
   LayoutDashboard,
@@ -99,6 +100,12 @@ const SIDEBAR_GROUPS: readonly SidebarNavGroup[] = [
         labelKey: "nav.orgSettings",
         roles: ["PRESIDENT_ADMIN", "SECRETARY", "TREASURER"],
         icon: Building2,
+      },
+      {
+        href: "/settings/import",
+        labelKey: "nav.importExcel",
+        roles: ["PRESIDENT_ADMIN", "TREASURER"],
+        icon: FileSpreadsheet,
       },
       {
         href: "/users",

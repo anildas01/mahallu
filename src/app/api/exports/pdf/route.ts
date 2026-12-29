@@ -7,7 +7,7 @@ import {
   PdfRendererUnavailableError,
   renderPdfBuffer,
 } from "@/lib/pdf-export";
-import type { Role } from "@/lib/rbac";
+import { ALL_ROLES, type Role } from "@/lib/rbac";
 import {
   computeCashbookSummary,
   computeDuesRegister,
@@ -28,8 +28,9 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
-const EXPORT_ALLOWED_ROLES: readonly Role[] = [
+const FULL_REPORT_EXPORT_ROLES: readonly Role[] = [
   "PRESIDENT_ADMIN",
   "SECRETARY",
   "TREASURER",
@@ -100,7 +101,7 @@ function extractQueryObject(request: NextRequest): Record<string, string> {
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const authResult = await requireSession(EXPORT_ALLOWED_ROLES);
+  const authResult = await requireSession(ALL_ROLES);
   if (!authResult.ok) {
     const status = authResult.error.code === "UNAUTHORIZED" ? 401 : 403;
     return NextResponse.json(authResult, {
@@ -123,6 +124,40 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const query = parsed.data;
+  const isCollector = authResult.actor.role === "COLLECTOR";
+
+  // Collectors may export ONLY their own collected receipt PDFs;
+  // full Cashbook, Dues Register, and Member Ledger exports remain restricted.
+  if (
+    isCollector &&
+    query.type !== "receipt"
+  ) {
+    return NextResponse.json(
+      err(
+        "FORBIDDEN",
+        "Collectors can only download PDFs for their own collected receipts.",
+        undefined,
+        authResult.requestId,
+      ),
+      { status: 403, headers: SECURITY_HEADERS },
+    );
+  }
+
+  if (
+    !isCollector &&
+    !FULL_REPORT_EXPORT_ROLES.includes(authResult.actor.role)
+  ) {
+    return NextResponse.json(
+      err(
+        "FORBIDDEN",
+        "Insufficient role permissions.",
+        undefined,
+        authResult.requestId,
+      ),
+      { status: 403, headers: SECURITY_HEADERS },
+    );
+  }
+
   const currentYm = getCurrentIstYearMonth();
   const year = query.year ?? currentYm.year;
   const month = query.month;
@@ -143,6 +178,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             authResult.requestId,
           ),
           { status: 404, headers: SECURITY_HEADERS },
+        );
+      }
+      if (isCollector && receipt.collector.id !== authResult.actor.userId) {
+        return NextResponse.json(
+          err(
+            "FORBIDDEN",
+            "Collectors can only download PDFs for receipts they collected.",
+            undefined,
+            authResult.requestId,
+          ),
+          { status: 403, headers: SECURITY_HEADERS },
         );
       }
       buffer = await renderPdfBuffer("receipt", receipt, query.lang);
@@ -274,6 +320,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       },
     });
   } catch (error) {
+    const errName = error instanceof Error ? error.name : "UnknownError";
+    const errMsg = error instanceof Error ? error.message.slice(0, 240) : "unknown";
+    console.error(`[pdf-export] type=${query.type} failed (${errName}): ${errMsg}`);
+
     if (error instanceof PdfRendererUnavailableError) {
       return NextResponse.json(
         err(
@@ -288,7 +338,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json(
       err(
         "INTERNAL_ERROR",
-        "Unable to generate PDF export right now. You can use the Print button as a fallback.",
+        "Unable to generate PDF export right now. You can use the Print / Save as PDF button as a fallback.",
         undefined,
         authResult.requestId,
       ),

@@ -7,6 +7,8 @@ import { organizationSettings } from "@/db/schema";
 import { DEFAULT_ORGANIZATION_SETTINGS } from "@/db/seed-funds";
 import {
   updateOrgSettingsSchema,
+  updatePresidentSignatureSchema,
+  validateSignatureImageDataUrl,
   type OrgSettingsDto,
   type PublicPrivacyNoticeDto,
 } from "@/lib/member-validation";
@@ -65,6 +67,10 @@ function toOrgSettingsDto(
       grievanceOfficerContact:
         DEFAULT_ORGANIZATION_SETTINGS.grievanceOfficerContact,
       privacyPolicyVersion: DEFAULT_ORGANIZATION_SETTINGS.privacyPolicyVersion,
+      presidentSignatureDataUrl: null,
+      presidentSignatoryName: null,
+      presidentSignatoryTitle: "President",
+      presidentSignatureUpdatedAt: null,
       updatedByUserId: null,
       updatedAt: null,
     };
@@ -83,6 +89,10 @@ function toOrgSettingsDto(
     grievanceOfficerName: row.grievanceOfficerName,
     grievanceOfficerContact: row.grievanceOfficerContact,
     privacyPolicyVersion: row.privacyPolicyVersion,
+    presidentSignatureDataUrl: row.presidentSignatureDataUrl ?? null,
+    presidentSignatoryName: row.presidentSignatoryName ?? null,
+    presidentSignatoryTitle: row.presidentSignatoryTitle ?? "President",
+    presidentSignatureUpdatedAt: toIsoOrNull(row.presidentSignatureUpdatedAt),
     updatedByUserId: row.updatedByUserId ?? null,
     updatedAt: toIsoOrNull(row.updatedAt),
   };
@@ -306,6 +316,217 @@ export async function updateOrgSettingsAction(
     return err(
       "INTERNAL_ERROR",
       "Unable to save organization settings.",
+      undefined,
+      authResult.requestId,
+    );
+  }
+}
+
+const PRESIDENT_ONLY_ROLES: readonly Role[] = ["PRESIDENT_ADMIN"];
+
+export async function updatePresidentSignatureAction(
+  input: unknown,
+): Promise<ActionResult<OrgSettingsDto>> {
+  const authResult = await requireSession(PRESIDENT_ONLY_ROLES);
+  if (!authResult.ok) {
+    return authResult;
+  }
+
+  const parsed = updatePresidentSignatureSchema.safeParse(input);
+  if (!parsed.success) {
+    return err(
+      "VALIDATION_ERROR",
+      "Please check the signature image and signatory details.",
+      formatZodFieldErrors(parsed.error),
+      authResult.requestId,
+    );
+  }
+
+  const imgCheck = validateSignatureImageDataUrl(
+    parsed.data.presidentSignatureDataUrl,
+  );
+  if (!imgCheck.valid) {
+    return err(
+      "VALIDATION_ERROR",
+      imgCheck.reason,
+      { presidentSignatureDataUrl: [imgCheck.reason] },
+      authResult.requestId,
+    );
+  }
+
+  const ipHash = hashIp(await getRequestClientIp());
+  const now = new Date();
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const existingRows = await tx
+        .select()
+        .from(organizationSettings)
+        .where(eq(organizationSettings.id, 1))
+        .limit(1);
+      const existing = existingRows[0];
+
+      const [saved] = await tx
+        .insert(organizationSettings)
+        .values({
+          id: 1,
+          mahalluNameEn:
+            existing?.mahalluNameEn ??
+            DEFAULT_ORGANIZATION_SETTINGS.mahalluNameEn,
+          mahalluNameMl:
+            existing?.mahalluNameMl ??
+            DEFAULT_ORGANIZATION_SETTINGS.mahalluNameMl,
+          addressEn:
+            existing?.addressEn ?? DEFAULT_ORGANIZATION_SETTINGS.addressEn,
+          addressMl:
+            existing?.addressMl ?? DEFAULT_ORGANIZATION_SETTINGS.addressMl,
+          receiptBookSize:
+            existing?.receiptBookSize ??
+            DEFAULT_ORGANIZATION_SETTINGS.receiptBookSize,
+          grievanceOfficerName:
+            existing?.grievanceOfficerName ??
+            DEFAULT_ORGANIZATION_SETTINGS.grievanceOfficerName,
+          grievanceOfficerContact:
+            existing?.grievanceOfficerContact ??
+            DEFAULT_ORGANIZATION_SETTINGS.grievanceOfficerContact,
+          privacyPolicyVersion:
+            existing?.privacyPolicyVersion ??
+            DEFAULT_ORGANIZATION_SETTINGS.privacyPolicyVersion,
+          presidentSignatureDataUrl: parsed.data.presidentSignatureDataUrl,
+          presidentSignatoryName: parsed.data.presidentSignatoryName,
+          presidentSignatoryTitle: parsed.data.presidentSignatoryTitle,
+          presidentSignatureUpdatedAt: now,
+          updatedByUserId: authResult.actor.userId,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: organizationSettings.id,
+          set: {
+            presidentSignatureDataUrl: parsed.data.presidentSignatureDataUrl,
+            presidentSignatoryName: parsed.data.presidentSignatoryName,
+            presidentSignatoryTitle: parsed.data.presidentSignatoryTitle,
+            presidentSignatureUpdatedAt: now,
+            updatedByUserId: authResult.actor.userId,
+            updatedAt: now,
+          },
+        })
+        .returning();
+
+      await insertAuditLog(tx, {
+        actorUserId: authResult.actor.userId,
+        actorRole: authResult.actor.role,
+        action: "PRESIDENT_SIGNATURE_UPDATED",
+        entityType: "organization_settings",
+        entityId: "1",
+        beforeState: existing
+          ? {
+              hasSignature: Boolean(existing.presidentSignatureDataUrl),
+              signatoryName: existing.presidentSignatoryName,
+              signatoryTitle: existing.presidentSignatoryTitle,
+            }
+          : null,
+        afterState: {
+          hasSignature: true,
+          mime: imgCheck.mime,
+          byteLength: imgCheck.byteLength,
+          signatoryName: saved.presidentSignatoryName,
+          signatoryTitle: saved.presidentSignatoryTitle,
+        },
+        requestId: authResult.requestId,
+        ipHash,
+      });
+
+      return ok(toOrgSettingsDto(saved), authResult.requestId);
+    });
+
+    if (result.ok) {
+      safeRevalidatePath("/settings/security");
+      safeRevalidatePath("/settings/organization");
+      safeRevalidatePath("/collections");
+      safeRevalidatePath("/reports");
+    }
+
+    return result;
+  } catch {
+    return err(
+      "INTERNAL_ERROR",
+      "Unable to save digital signature.",
+      undefined,
+      authResult.requestId,
+    );
+  }
+}
+
+export async function removePresidentSignatureAction(): Promise<
+  ActionResult<OrgSettingsDto>
+> {
+  const authResult = await requireSession(PRESIDENT_ONLY_ROLES);
+  if (!authResult.ok) {
+    return authResult;
+  }
+
+  const ipHash = hashIp(await getRequestClientIp());
+  const now = new Date();
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const existingRows = await tx
+        .select()
+        .from(organizationSettings)
+        .where(eq(organizationSettings.id, 1))
+        .limit(1);
+      const existing = existingRows[0];
+
+      if (!existing) {
+        return ok(toOrgSettingsDto(undefined), authResult.requestId);
+      }
+
+      const [saved] = await tx
+        .update(organizationSettings)
+        .set({
+          presidentSignatureDataUrl: null,
+          presidentSignatureUpdatedAt: now,
+          updatedByUserId: authResult.actor.userId,
+          updatedAt: now,
+        })
+        .where(eq(organizationSettings.id, 1))
+        .returning();
+
+      await insertAuditLog(tx, {
+        actorUserId: authResult.actor.userId,
+        actorRole: authResult.actor.role,
+        action: "PRESIDENT_SIGNATURE_UPDATED",
+        entityType: "organization_settings",
+        entityId: "1",
+        beforeState: {
+          hasSignature: Boolean(existing.presidentSignatureDataUrl),
+          signatoryName: existing.presidentSignatoryName,
+          signatoryTitle: existing.presidentSignatoryTitle,
+        },
+        afterState: {
+          hasSignature: false,
+          signatoryName: saved.presidentSignatoryName,
+          signatoryTitle: saved.presidentSignatoryTitle,
+        },
+        requestId: authResult.requestId,
+        ipHash,
+      });
+
+      return ok(toOrgSettingsDto(saved), authResult.requestId);
+    });
+
+    if (result.ok) {
+      safeRevalidatePath("/settings/security");
+      safeRevalidatePath("/settings/organization");
+      safeRevalidatePath("/collections");
+      safeRevalidatePath("/reports");
+    }
+
+    return result;
+  } catch {
+    return err(
+      "INTERNAL_ERROR",
+      "Unable to remove digital signature.",
       undefined,
       authResult.requestId,
     );

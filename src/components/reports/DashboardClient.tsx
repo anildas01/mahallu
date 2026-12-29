@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   Banknote,
   ChevronRight,
-  Download,
   Eye,
   FileBarChart2,
   HandCoins,
@@ -27,6 +26,7 @@ import {
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportPdfButton } from "@/components/ui/ExportPdfButton";
 import {
   Card,
   CardContent,
@@ -965,15 +965,14 @@ export function DashboardClient({
               </Link>
             </Button>
             {!isCollector && (
-              <Button variant="outline" size="sm" asChild>
-                <a
-                  href={`/api/exports/pdf?type=cashbook&year=${data.year}&month=${data.month}&lang=${locale}`}
-                  download
-                >
-                  <Download className="size-4" aria-hidden="true" />
-                  {t(locale, "dashboard.exportPdf")}
-                </a>
-              </Button>
+              <ExportPdfButton
+                href={`/api/exports/pdf?type=cashbook&year=${data.year}&month=${data.month}&lang=${locale}`}
+                filename={`mahallu-cashbook-${data.year}-${String(data.month).padStart(2, "0")}-${locale}.pdf`}
+                label={t(locale, "dashboard.exportPdf")}
+                variant="outline"
+                size="sm"
+                onPrintFallback={() => window.print()}
+              />
             )}
           </div>
         </CardHeader>
@@ -1119,30 +1118,20 @@ export function DashboardClient({
                                 <Eye className="size-4" aria-hidden="true" />
                               </Link>
                             </Button>
-                            {!isCollector && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="size-8 px-0 text-muted-foreground hover:text-foreground"
-                                asChild
-                              >
-                                <a
-                                  href={`/api/exports/pdf?type=receipt&receiptId=${entry.id}&lang=${locale}`}
-                                  download
-                                  title={
-                                    locale === "ml"
-                                      ? "PDF ഡൗൺലോഡ്"
-                                      : "Download PDF"
-                                  }
-                                  aria-label={`Download PDF for ${entry.referenceNumber}`}
-                                >
-                                  <Download
-                                    className="size-4"
-                                    aria-hidden="true"
-                                  />
-                                </a>
-                              </Button>
-                            )}
+                            <ExportPdfButton
+                              href={`/api/exports/pdf?type=receipt&receiptId=${entry.id}&lang=${locale}`}
+                              filename={`mahallu-receipt-${entry.id}-${locale}.pdf`}
+                              variant="ghost"
+                              size="sm"
+                              iconOnly
+                              className="size-8 px-0 text-muted-foreground hover:text-foreground"
+                              title={
+                                locale === "ml"
+                                  ? "PDF ഡൗൺലോഡ്"
+                                  : "Download PDF"
+                              }
+                              aria-label={`Download PDF for ${entry.referenceNumber}`}
+                            />
                           </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">

@@ -700,6 +700,115 @@ export const anonymizeMemberPiiSchema = z.object({
 export type AnonymizeMemberPiiInput = z.input<typeof anonymizeMemberPiiSchema>;
 
 // ============================================================================
+// 9. PRESIDENT DIGITAL SIGNATURE SCHEMA (PRESIDENT_ADMIN ONLY)
+// ============================================================================
+
+export const MAX_SIGNATURE_BYTES = 300 * 1024; // 300 KB raw binary ceiling
+const SIGNATURE_DATA_URL_RE =
+  /^data:image\/(png|webp);base64,([A-Za-z0-9+/=]+)$/;
+
+/**
+ * Validates that a signature data URI is a genuine PNG or WebP binary image
+ * via strict magic-byte inspection (rejects SVG/HTML/JS/oversized payloads).
+ */
+export function validateSignatureImageDataUrl(dataUrl: string): {
+  valid: true;
+  mime: "image/png" | "image/webp";
+  byteLength: number;
+} | {
+  valid: false;
+  reason: string;
+} {
+  const trimmed = dataUrl.trim();
+  if (trimmed.length > 420_000) {
+    return {
+      valid: false,
+      reason: "Signature image exceeds the maximum 300 KB limit.",
+    };
+  }
+
+  const match = SIGNATURE_DATA_URL_RE.exec(trimmed);
+  if (!match || !match[1] || !match[2]) {
+    return {
+      valid: false,
+      reason: "Signature must be a valid PNG or WebP image.",
+    };
+  }
+
+  const subtype = match[1];
+  const raw = Buffer.from(match[2], "base64");
+  if (raw.byteLength < 16) {
+    return { valid: false, reason: "Signature image data is empty or corrupt." };
+  }
+  if (raw.byteLength > MAX_SIGNATURE_BYTES) {
+    return {
+      valid: false,
+      reason: "Signature image exceeds the maximum 300 KB limit.",
+    };
+  }
+
+  if (subtype === "png") {
+    const isPng =
+      raw[0] === 0x89 &&
+      raw[1] === 0x50 &&
+      raw[2] === 0x4e &&
+      raw[3] === 0x47 &&
+      raw[4] === 0x0d &&
+      raw[5] === 0x0a &&
+      raw[6] === 0x1a &&
+      raw[7] === 0x0a;
+    if (!isPng) {
+      return {
+        valid: false,
+        reason: "Uploaded file failed PNG binary verification.",
+      };
+    }
+    return { valid: true, mime: "image/png", byteLength: raw.byteLength };
+  }
+
+  // WebP magic bytes: "RIFF" .... "WEBP"
+  const isWebp =
+    raw[0] === 0x52 &&
+    raw[1] === 0x49 &&
+    raw[2] === 0x46 &&
+    raw[3] === 0x46 &&
+    raw[8] === 0x57 &&
+    raw[9] === 0x45 &&
+    raw[10] === 0x42 &&
+    raw[11] === 0x50;
+  if (!isWebp) {
+    return {
+      valid: false,
+      reason: "Uploaded file failed WebP binary verification.",
+    };
+  }
+  return { valid: true, mime: "image/webp", byteLength: raw.byteLength };
+}
+
+export const updatePresidentSignatureSchema = z.object({
+  presidentSignatureDataUrl: z
+    .string()
+    .trim()
+    .min(1, "Please upload or draw a signature image.")
+    .max(420_000, "Signature image exceeds the 300 KB size limit."),
+  presidentSignatoryName: z
+    .string()
+    .trim()
+    .min(2, "Signatory name must be at least 2 characters.")
+    .max(100, "Signatory name must be at most 100 characters."),
+  presidentSignatoryTitle: z
+    .string()
+    .trim()
+    .min(2, "Signatory title must be at least 2 characters.")
+    .max(60, "Signatory title must be at most 60 characters.")
+    .default("President"),
+});
+
+export type UpdatePresidentSignatureInput = z.input<
+  typeof updatePresidentSignatureSchema
+>;
+
+// ============================================================================
 // SERIALIZABLE DTO INTERFACES (Safe integer paise as `number` for JSON/RSC)
 // ============================================================================
 
@@ -716,6 +825,10 @@ export interface OrgSettingsDto {
   grievanceOfficerName: string;
   grievanceOfficerContact: string;
   privacyPolicyVersion: string;
+  presidentSignatureDataUrl: string | null;
+  presidentSignatoryName: string | null;
+  presidentSignatoryTitle: string;
+  presidentSignatureUpdatedAt: string | null;
   updatedByUserId: string | null;
   updatedAt: string | null;
 }

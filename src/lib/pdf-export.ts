@@ -181,20 +181,48 @@ export async function resolveChromiumLaunchConfig(): Promise<{
     try {
       const sparticuz = await import("@sparticuz/chromium");
       const chromiumPkg = sparticuz.default ?? sparticuz;
-      const serverlessPath = await chromiumPkg.executablePath();
-      if (serverlessPath && existsSync(serverlessPath)) {
+      // Disable WebGL/SwiftShader extraction for faster cold start & lower RAM in serverless PDF rendering.
+      if ("setGraphicsMode" in chromiumPkg) {
+        chromiumPkg.setGraphicsMode = false;
+      }
+
+      let serverlessPath: string | null = null;
+      try {
+        serverlessPath = await chromiumPkg.executablePath();
+      } catch {
+        const explicitBinDir = path.join(
+          process.cwd(),
+          "node_modules",
+          "@sparticuz",
+          "chromium",
+          "bin",
+        );
+        if (existsSync(/*turbopackIgnore: true*/ explicitBinDir)) {
+          serverlessPath = await chromiumPkg.executablePath(explicitBinDir);
+        }
+      }
+
+      if (serverlessPath && existsSync(/*turbopackIgnore: true*/ serverlessPath)) {
+        // Strip `--headless=...` from @sparticuz/chromium args because playwright-core injects its own headless flag.
+        const safeSparticuzArgs = (chromiumPkg.args ?? []).filter(
+          (arg) => !arg.startsWith("--headless"),
+        );
         return {
           executablePath: serverlessPath,
           args: Array.from(
             new Set([
-              ...(chromiumPkg.args ?? []),
+              ...safeSparticuzArgs,
               ...defaultArgs,
               "--disable-gpu",
             ]),
           ),
         };
       }
-    } catch {
+    } catch (err) {
+      console.error(
+        "[pdf-export] @sparticuz/chromium resolution failed:",
+        err instanceof Error ? err.message : String(err),
+      );
       // Fall through to local Linux browser paths below
     }
   }
@@ -484,14 +512,34 @@ function baseDocumentHtml(title: string, bodyHtml: string, isA5: boolean): strin
     }
     .sig-box {
       text-align: right;
-      min-width: 140px;
+      min-width: 165px;
+    }
+    .sig-img {
+      display: block;
+      margin-left: auto;
+      margin-bottom: 4px;
+      max-height: 44px;
+      max-width: 165px;
+      object-fit: contain;
     }
     .sig-line {
-      border-top: 1px solid #0d1f1a;
-      margin-top: 22px;
-      padding-top: 3px;
+      border-top: 1px dashed #64748b;
+      margin-top: 26px;
+      padding-top: 4px;
       font-weight: 600;
       color: #0d1f1a;
+    }
+    .sig-line-signed {
+      border-top: 1px solid #0d1f1a;
+      margin-top: 2px;
+      padding-top: 3px;
+      font-weight: 700;
+      color: #0d1f1a;
+    }
+    .sig-title {
+      font-size: 8.5px;
+      font-weight: 500;
+      color: #475e56;
     }
     .dpdp-note {
       margin-top: 8px;
@@ -506,6 +554,32 @@ function baseDocumentHtml(title: string, bodyHtml: string, isA5: boolean): strin
   ${bodyHtml}
 </body>
 </html>`;
+}
+
+function isSafeSignatureDataUrl(url: string | null | undefined): url is string {
+  if (!url) return false;
+  return /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(url.trim());
+}
+
+function buildSignatoryBlockHtml(
+  org: OrganizationSettingsDto,
+  lang: PdfLang,
+): string {
+  const sigTitle = org.presidentSignatoryTitle?.trim() || "President";
+  const sigName = org.presidentSignatoryName?.trim() || "";
+
+  if (isSafeSignatureDataUrl(org.presidentSignatureDataUrl)) {
+    return `<div class="sig-box">
+      <img src="${org.presidentSignatureDataUrl.trim()}" alt="${escapeHtml(sigName || sigTitle)}" class="sig-img" />
+      <div class="sig-line-signed">${escapeHtml(sigName || sigTitle)}</div>
+      <div class="sig-title">${escapeHtml(sigTitle)}${sigName ? ` · ${bilingualLabel("Authorized Signatory", "അംഗീകൃത ഒപ്പ്", lang)}` : ""}</div>
+    </div>`;
+  }
+
+  return `<div class="sig-box">
+    <div class="sig-line">${escapeHtml(sigName || sigTitle)}</div>
+    <div class="sig-title">${bilingualLabel("Authorized Signatory", "അംഗീകൃത ഒപ്പ്", lang)}</div>
+  </div>`;
 }
 
 function buildReceiptHtml(receipt: ReceiptExportData, lang: PdfLang): string {
@@ -647,9 +721,7 @@ function buildReceiptHtml(receipt: ReceiptExportData, lang: PdfLang): string {
           <div><strong>${bilingualLabel("Collected By", "ശേഖരിച്ചത്", lang)}:</strong> ${escapeHtml(receipt.collector.name)}${receipt.collector.collectorCode ? ` (${escapeHtml(receipt.collector.collectorCode)})` : ""}</div>
           <div>Generated from immutable Mahallu Fund ledger · Receipt ${escapeHtml(receiptDisplay)}</div>
         </div>
-        <div class="sig-box">
-          <div class="sig-line">${bilingualLabel("Authorized Signatory", "അംഗീകൃത ഒപ്പ്", lang)}</div>
-        </div>
+        ${buildSignatoryBlockHtml(org, lang)}
       </div>
 
       <div class="dpdp-note">
@@ -832,8 +904,11 @@ function buildCashbookHtml(payload: CashbookPdfPayload, lang: PdfLang): string {
       ${entriesTableHtml}
 
       <div class="footer">
-        <div>Mahallu Fund Official Cashbook Statement</div>
-        <div>${escapeHtml(org.mahalluNameEn)}</div>
+        <div>
+          <div>Mahallu Fund Official Cashbook Statement</div>
+          <div>${escapeHtml(org.mahalluNameEn)}</div>
+        </div>
+        ${buildSignatoryBlockHtml(org, lang)}
       </div>
     </div>
   </div>`;
@@ -918,8 +993,11 @@ function buildDuesHtml(payload: DuesPdfPayload, lang: PdfLang): string {
       </table>
 
       <div class="footer">
-        <div>Accrual-basis Monthly Vari Register · Pending = SUM(GREATEST(0, due - paid)) per member</div>
-        <div>${escapeHtml(org.mahalluNameEn)}</div>
+        <div>
+          <div>Accrual-basis Monthly Vari Register · Pending = SUM(GREATEST(0, due - paid)) per member</div>
+          <div>${escapeHtml(org.mahalluNameEn)}</div>
+        </div>
+        ${buildSignatoryBlockHtml(org, lang)}
       </div>
     </div>
   </div>`;
@@ -1054,6 +1132,14 @@ function buildMemberLedgerHtml(
           </tr>
         </tbody>
       </table>
+
+      <div class="footer">
+        <div>
+          <div>Mahallu Fund Official Member Statement</div>
+          <div>${escapeHtml(org.mahalluNameEn)}</div>
+        </div>
+        ${buildSignatoryBlockHtml(org, lang)}
+      </div>
     </div>
   </div>`;
 
@@ -1127,55 +1213,81 @@ export async function renderPdfWithDiagnostics<T extends PdfExportType>(
 ): Promise<PdfRenderDiagnostics> {
   const html = buildPdfHtml(type, payload, lang);
   const isA5 = type === "receipt";
-  const browser = await getPdfBrowser();
 
-  // Enforce 100% offline rendering natively in Chromium (zero CDP interception overhead on inline Base64 fonts)
-  const context = await browser.newContext({
-    offline: true,
-    javaScriptEnabled: true,
-    bypassCSP: true,
-  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let browser: Browser;
+    try {
+      browser = await getPdfBrowser();
+    } catch (err) {
+      if (attempt === 0) {
+        cachedBrowserPromise = null;
+        continue;
+      }
+      throw err;
+    }
 
-  try {
-    const page = await context.newPage();
-    await page.setContent(html, { waitUntil: "domcontentloaded" });
+    let context: Awaited<ReturnType<Browser["newContext"]>> | null = null;
+    try {
+      // Enforce 100% offline rendering natively in Chromium (zero CDP interception overhead on inline Base64 fonts)
+      context = await browser.newContext({
+        offline: true,
+        javaScriptEnabled: true,
+        bypassCSP: true,
+      });
 
-    const metrics = await page.evaluate(async () => {
-      await document.fonts.ready;
-      const loadedFamilies = Array.from(
-        new Set(
-          Array.from(document.fonts)
-            .filter((face) => face.status === "loaded")
-            .map((face) => face.family.replace(/^['"]|['"]$/g, "")),
-        ),
-      );
-      const mlEl = document.querySelector("[data-ml-sample], .ml");
-      const rect = mlEl ? mlEl.getBoundingClientRect() : null;
+      const page = await context.newPage();
+      await page.setContent(html, { waitUntil: "domcontentloaded" });
+
+      const metrics = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const loadedFamilies = Array.from(
+          new Set(
+            Array.from(document.fonts)
+              .filter((face) => face.status === "loaded")
+              .map((face) => face.family.replace(/^['"]|['"]$/g, "")),
+          ),
+        );
+        const mlEl = document.querySelector("[data-ml-sample], .ml");
+        const rect = mlEl ? mlEl.getBoundingClientRect() : null;
+        return {
+          loadedFamilies,
+          malayalamBoundingBox: rect
+            ? { width: rect.width, height: rect.height }
+            : null,
+        };
+      });
+
+      const pdfBytes = await page.pdf({
+        format: isA5 ? "A5" : "A4",
+        printBackground: true,
+        preferCSSPageSize: false,
+        margin: isA5
+          ? { top: "8mm", right: "8mm", bottom: "8mm", left: "8mm" }
+          : { top: "10mm", right: "10mm", bottom: "12mm", left: "10mm" },
+      });
+
       return {
-        loadedFamilies,
-        malayalamBoundingBox: rect
-          ? { width: rect.width, height: rect.height }
-          : null,
+        buffer: Buffer.from(pdfBytes),
+        loadedFontFamilies: metrics.loadedFamilies,
+        malayalamBoundingBox: metrics.malayalamBoundingBox,
       };
-    });
-
-    const pdfBytes = await page.pdf({
-      format: isA5 ? "A5" : "A4",
-      printBackground: true,
-      preferCSSPageSize: false,
-      margin: isA5
-        ? { top: "8mm", right: "8mm", bottom: "8mm", left: "8mm" }
-        : { top: "10mm", right: "10mm", bottom: "12mm", left: "10mm" },
-    });
-
-    return {
-      buffer: Buffer.from(pdfBytes),
-      loadedFontFamilies: metrics.loadedFamilies,
-      malayalamBoundingBox: metrics.malayalamBoundingBox,
-    };
-  } finally {
-    await context.close();
+    } catch (err) {
+      if (attempt === 0) {
+        // Recover automatically if a cached serverless browser instance disconnected
+        await closePdfBrowser();
+        continue;
+      }
+      throw err;
+    } finally {
+      if (context) {
+        await context.close().catch(() => undefined);
+      }
+    }
   }
+
+  throw new PdfRendererUnavailableError(
+    "Unable to initialize headless PDF renderer.",
+  );
 }
 
 /**

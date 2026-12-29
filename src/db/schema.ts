@@ -285,6 +285,14 @@ export const organizationSettings = pgTable(
     privacyPolicyVersion: text("privacy_policy_version")
       .notNull()
       .default("1.0"),
+    presidentSignatureDataUrl: text("president_signature_data_url"),
+    presidentSignatoryName: text("president_signatory_name"),
+    presidentSignatoryTitle: text("president_signatory_title")
+      .notNull()
+      .default("President"),
+    presidentSignatureUpdatedAt: timestamp("president_signature_updated_at", {
+      withTimezone: true,
+    }),
     updatedByUserId: text("updated_by_user_id").references(() => users.id, {
       onDelete: "restrict",
     }),
@@ -297,6 +305,10 @@ export const organizationSettings = pgTable(
     check(
       "chk_org_settings_receipt_book_size",
       sql`${t.receiptBookSize} BETWEEN 10 AND 500`,
+    ),
+    check(
+      "chk_org_settings_president_signature",
+      sql`${t.presidentSignatureDataUrl} IS NULL OR (length(${t.presidentSignatureDataUrl}) <= 420000 AND ${t.presidentSignatureDataUrl} ~ '^data:image/(png|webp);base64,[A-Za-z0-9+/=]+$')`,
     ),
   ],
 );

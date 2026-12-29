@@ -131,6 +131,10 @@ export interface OrganizationSettingsDto {
   grievanceOfficerName: string;
   grievanceOfficerContact: string;
   privacyPolicyVersion: string;
+  presidentSignatureDataUrl: string | null;
+  presidentSignatoryName: string | null;
+  presidentSignatoryTitle: string;
+  presidentSignatureUpdatedAt: string | null;
 }
 
 export interface CashbookMethodBreakdown {
@@ -451,6 +455,10 @@ export async function fetchOrganizationSettings(): Promise<OrganizationSettingsD
       grievanceOfficerContact:
         DEFAULT_ORGANIZATION_SETTINGS.grievanceOfficerContact,
       privacyPolicyVersion: DEFAULT_ORGANIZATION_SETTINGS.privacyPolicyVersion,
+      presidentSignatureDataUrl: null,
+      presidentSignatoryName: null,
+      presidentSignatoryTitle: "President",
+      presidentSignatureUpdatedAt: null,
     };
   }
 
@@ -466,6 +474,12 @@ export async function fetchOrganizationSettings(): Promise<OrganizationSettingsD
     grievanceOfficerName: row.grievanceOfficerName,
     grievanceOfficerContact: row.grievanceOfficerContact,
     privacyPolicyVersion: row.privacyPolicyVersion,
+    presidentSignatureDataUrl: row.presidentSignatureDataUrl ?? null,
+    presidentSignatoryName: row.presidentSignatoryName ?? null,
+    presidentSignatoryTitle: row.presidentSignatoryTitle ?? "President",
+    presidentSignatureUpdatedAt: row.presidentSignatureUpdatedAt
+      ? row.presidentSignatureUpdatedAt.toISOString()
+      : null,
   };
 }
 

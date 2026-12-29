@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ShieldAlert, Users } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, PenTool, ShieldAlert, Users } from "lucide-react";
 import { getOrgSettingsAction } from "@/actions/org.actions";
 import { OrgSettingsForm } from "@/components/settings/OrgSettingsForm";
 import { Button } from "@/components/ui/button";
@@ -89,20 +89,50 @@ export default async function OrganizationSettingsPage() {
           DEFAULT_ORGANIZATION_SETTINGS.grievanceOfficerContact,
         privacyPolicyVersion:
           DEFAULT_ORGANIZATION_SETTINGS.privacyPolicyVersion,
+        presidentSignatureDataUrl: null,
+        presidentSignatoryName: null,
+        presidentSignatoryTitle: "President",
+        presidentSignatureUpdatedAt: null,
         updatedByUserId: null,
         updatedAt: null,
       };
 
+  const canImportExcel =
+    authResult.actor.role === "PRESIDENT_ADMIN" ||
+    authResult.actor.role === "TREASURER";
+  const isPresident = authResult.actor.role === "PRESIDENT_ADMIN";
+
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
-          Organization Settings
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Update Mahallu name, address, receipt book size, UPI details, and
-          privacy contact.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+            Organization Settings
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Update Mahallu name, address, receipt book size, UPI details, and
+            privacy contact.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {isPresident && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/settings/security#president-signature">
+                <PenTool className="size-4" aria-hidden="true" />
+                <span>President Signature</span>
+              </Link>
+            </Button>
+          )}
+          {canImportExcel && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/settings/import">
+                <FileSpreadsheet className="size-4" aria-hidden="true" />
+                <span>Import from Excel</span>
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       <OrgSettingsForm initialSettings={initialSettings} />

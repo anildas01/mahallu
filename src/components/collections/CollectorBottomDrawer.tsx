@@ -8,7 +8,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  ExternalLink,
+  ImageDown,
   Loader2,
   MessageCircle,
   Plus,
@@ -19,9 +19,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { recordReceiptAction } from "@/actions/receipt.actions";
+import { getReceiptForOfficialViewAction } from "@/actions/report.actions";
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportPdfButton } from "@/components/ui/ExportPdfButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { rupeesToPaise } from "@/lib/dates";
@@ -38,6 +40,10 @@ import {
   type ReceiptSummaryDto,
 } from "@/lib/ledger-validation";
 import { generateUpiQrDataUrl } from "@/lib/upi-qr";
+import {
+  downloadReceiptPngImage,
+  shareReceiptOnWhatsApp,
+} from "@/lib/whatsapp-share";
 import { cn } from "@/lib/utils";
 
 interface VariMonthLine {
@@ -430,11 +436,54 @@ export function CollectorBottomDrawer({
     }
   }
 
-  function handleOpenWhatsApp() {
-    if (!savedReceipt?.hasWhatsAppConsent || !savedReceipt.whatsAppUrl) {
-      return;
+  const [sharingWa, setSharingWa] = useState(false);
+  const [savingImage, setSavingImage] = useState(false);
+
+  async function handleOpenWhatsApp() {
+    if (!savedReceipt || sharingWa) return;
+    setSharingWa(true);
+    try {
+      const res = await getReceiptForOfficialViewAction({
+        receiptId: savedReceipt.id,
+      });
+      if (!res.ok) {
+        if (savedReceipt.hasWhatsAppConsent && savedReceipt.whatsAppUrl) {
+          window.open(savedReceipt.whatsAppUrl, "_blank", "noopener,noreferrer");
+        } else {
+          toast.error(res.error.message);
+        }
+        return;
+      }
+      await shareReceiptOnWhatsApp({
+        receipt: res.data,
+        lang: locale,
+        whatsAppUrl: savedReceipt.whatsAppUrl,
+        hasWhatsAppConsent: savedReceipt.hasWhatsAppConsent,
+      });
+    } catch {
+      toast.error("Unable to share receipt image right now.");
+    } finally {
+      setSharingWa(false);
     }
-    window.open(savedReceipt.whatsAppUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function handleDownloadImage() {
+    if (!savedReceipt || savingImage) return;
+    setSavingImage(true);
+    try {
+      const res = await getReceiptForOfficialViewAction({
+        receiptId: savedReceipt.id,
+      });
+      if (!res.ok) {
+        toast.error(res.error.message);
+        return;
+      }
+      await downloadReceiptPngImage(res.data, locale);
+    } catch {
+      toast.error("Unable to download receipt image right now.");
+    } finally {
+      setSavingImage(false);
+    }
   }
 
   if (!member) {
@@ -553,20 +602,21 @@ export function CollectorBottomDrawer({
                   </ul>
                 </div>
 
-                {/* Opt-in DPDP WhatsApp Share + View/Print Receipt */}
+                {/* Opt-in DPDP WhatsApp Image Share + Download PDF / Image / Print */}
                 <div className="space-y-2.5">
                   <Button
                     type="button"
                     variant="default"
                     size="lg"
                     className="w-full"
-                    disabled={
-                      !savedReceipt.hasWhatsAppConsent ||
-                      !savedReceipt.whatsAppUrl
-                    }
+                    disabled={sharingWa}
                     onClick={handleOpenWhatsApp}
                   >
-                    <MessageCircle className="size-4" aria-hidden="true" />
+                    {sharingWa ? (
+                      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <MessageCircle className="size-4" aria-hidden="true" />
+                    )}
                     <span>{t(locale, "drawer.sendWhatsApp")}</span>
                   </Button>
 
@@ -581,46 +631,53 @@ export function CollectorBottomDrawer({
                         aria-hidden="true"
                       />
                       <span>
-                        WhatsApp sharing is unavailable because this member has
-                        not opted in to WhatsApp receipts or has no mobile
-                        number on file.
+                        No WhatsApp consent/mobile on file — tapping Share will
+                        still download or open your device share sheet with the
+                        receipt image.
                       </span>
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {canDownloadPdf && (
+                      <ExportPdfButton
+                        href={`/api/exports/pdf?type=receipt&receiptId=${savedReceipt.id}&lang=${locale}`}
+                        filename={`mahallu-receipt-${savedReceipt.receiptNo ?? savedReceipt.id}-${locale}.pdf`}
+                        label={t(locale, "drawer.downloadPdf")}
+                        variant="outline"
+                        className="w-full"
+                        onPrintFallback={
+                          onViewReceipt
+                            ? () => onViewReceipt(savedReceipt.id)
+                            : undefined
+                        }
+                      />
+                    )}
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      disabled={savingImage}
+                      onClick={handleDownloadImage}
+                    >
+                      {savingImage ? (
+                        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <ImageDown className="size-4" aria-hidden="true" />
+                      )}
+                      <span>{t(locale, "drawer.downloadImage")}</span>
+                    </Button>
+
                     {onViewReceipt && (
                       <Button
                         type="button"
                         variant="outline"
-                        className={cn(
-                          "w-full",
-                          !canDownloadPdf && "sm:col-span-2",
-                        )}
+                        className="w-full"
                         onClick={() => onViewReceipt(savedReceipt.id)}
                       >
                         <Printer className="size-4" aria-hidden="true" />
                         <span>{t(locale, "drawer.viewPrint")}</span>
-                      </Button>
-                    )}
-
-                    {canDownloadPdf && (
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-full",
-                          !onViewReceipt && "sm:col-span-2",
-                        )}
-                        asChild
-                      >
-                        <a
-                          href={`/api/exports/pdf?type=receipt&receiptId=${savedReceipt.id}&lang=${locale}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <ExternalLink className="size-4" aria-hidden="true" />
-                          <span>{t(locale, "drawer.downloadPdf")}</span>
-                        </a>
                       </Button>
                     )}
                   </div>

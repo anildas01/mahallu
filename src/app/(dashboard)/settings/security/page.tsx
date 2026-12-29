@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
+import { getOrgSettingsAction } from "@/actions/org.actions";
+import { PresidentSignatureManager } from "@/components/settings/PresidentSignatureManager";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -25,6 +27,9 @@ export default async function SecuritySettingsPage() {
 
   const { actor } = authResult;
   const roleMeta = ROLE_LABELS[actor.role];
+  const isPresident = actor.role === "PRESIDENT_ADMIN";
+  const orgResult = isPresident ? await getOrgSettingsAction() : null;
+  const org = orgResult && orgResult.ok ? orgResult.data : null;
 
   return (
     <div className="space-y-6">
@@ -33,11 +38,11 @@ export default async function SecuritySettingsPage() {
           Account Security
         </h1>
         <p className="text-sm text-muted-foreground">
-          Review your profile and update your login password.
+          Review your profile, digital signature, and login password.
         </p>
       </div>
 
-      <Card className="max-w-xl">
+      <Card className="max-w-2xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
@@ -74,6 +79,16 @@ export default async function SecuritySettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {isPresident && (
+        <PresidentSignatureManager
+          initialSignatureDataUrl={org?.presidentSignatureDataUrl ?? null}
+          initialSignatoryName={org?.presidentSignatoryName ?? null}
+          initialSignatoryTitle={org?.presidentSignatoryTitle ?? "President"}
+          initialUpdatedAt={org?.presidentSignatureUpdatedAt ?? null}
+          defaultName={actor.name}
+        />
+      )}
 
       <ChangePasswordForm actorName={actor.name} />
     </div>

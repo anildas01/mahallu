@@ -6,8 +6,8 @@ import {
   Ban,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   HandCoins,
+  ImageDown,
   Layers,
   Loader2,
   MessageCircle,
@@ -23,11 +23,13 @@ import {
   listReceiptsAction,
   voidReceiptAction,
 } from "@/actions/receipt.actions";
+import { getReceiptForOfficialViewAction } from "@/actions/report.actions";
 import { BatchCollectionDialog } from "@/components/collections/BatchCollectionDialog";
 import { CollectorBottomDrawer } from "@/components/collections/CollectorBottomDrawer";
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportPdfButton } from "@/components/ui/ExportPdfButton";
 import {
   Card,
   CardContent,
@@ -76,6 +78,10 @@ import {
   type ReceiptSummaryDto,
 } from "@/lib/ledger-validation";
 import type { Role } from "@/lib/rbac";
+import {
+  downloadReceiptPngImage,
+  shareReceiptOnWhatsApp,
+} from "@/lib/whatsapp-share";
 
 interface CollectionsClientProps {
   actorRole: Role;
@@ -998,7 +1004,7 @@ export function CollectionsClient({
         fundCategories={fundCategories}
         orgSettings={orgSettings}
         currentIstDate={currentIstDate}
-        canDownloadPdf={actorRole !== "COLLECTOR"}
+        canDownloadPdf={true}
         onSuccess={() => {
           void fetchPending(pendingPage, memberSearch, wardFilter, onlyPending);
           void fetchReceipts(
@@ -1204,45 +1210,65 @@ export function CollectionsClient({
                 </div>
               )}
 
-              <DialogFooter className="flex-col gap-2 sm:flex-row">
+              <DialogFooter className="flex-wrap gap-2 sm:flex-row">
                 <Button
                   type="button"
-                  variant="outline"
-                  disabled={
-                    receiptDetail.status !== "POSTED" ||
-                    !receiptDetail.hasWhatsAppConsent ||
-                    !receiptDetail.whatsAppUrl
-                  }
-                  onClick={() => {
-                    if (receiptDetail.whatsAppUrl) {
-                      window.open(
-                        receiptDetail.whatsAppUrl,
-                        "_blank",
-                        "noopener,noreferrer",
-                      );
+                  variant="default"
+                  disabled={receiptDetail.status !== "POSTED"}
+                  onClick={async () => {
+                    const res = await getReceiptForOfficialViewAction({
+                      receiptId: receiptDetail.id,
+                    });
+                    if (!res.ok) {
+                      toast.error(res.error.message);
+                      return;
                     }
+                    await shareReceiptOnWhatsApp({
+                      receipt: res.data,
+                      lang: locale,
+                      whatsAppUrl: receiptDetail.whatsAppUrl,
+                      hasWhatsAppConsent: receiptDetail.hasWhatsAppConsent,
+                    });
                   }}
                 >
                   <MessageCircle className="size-4" aria-hidden="true" />
-                  <span>
-                    {receiptDetail.hasWhatsAppConsent
-                      ? t(locale, "drawer.sendWhatsApp")
-                      : "WhatsApp (No Consent)"}
-                  </span>
+                  <span>{t(locale, "receipt.shareWhatsApp")}</span>
                 </Button>
 
-                {actorRole !== "COLLECTOR" && (
-                  <Button variant="default" asChild>
-                    <a
-                      href={`/api/exports/pdf?type=receipt&receiptId=${receiptDetail.id}&lang=${locale}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <ExternalLink className="size-4" aria-hidden="true" />
-                      <span>{t(locale, "receipt.downloadPdf")}</span>
-                    </a>
-                  </Button>
-                )}
+                <ExportPdfButton
+                  href={`/api/exports/pdf?type=receipt&receiptId=${receiptDetail.id}&lang=${locale}`}
+                  filename={`mahallu-receipt-${receiptDetail.receiptNo ?? receiptDetail.id}-${locale}.pdf`}
+                  label={t(locale, "receipt.downloadPdf")}
+                  variant="outline"
+                  onPrintFallback={() => window.print()}
+                />
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={async () => {
+                    const res = await getReceiptForOfficialViewAction({
+                      receiptId: receiptDetail.id,
+                    });
+                    if (!res.ok) {
+                      toast.error(res.error.message);
+                      return;
+                    }
+                    await downloadReceiptPngImage(res.data, locale);
+                  }}
+                >
+                  <ImageDown className="size-4" aria-hidden="true" />
+                  <span>{t(locale, "receipt.downloadImage")}</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => window.print()}
+                >
+                  <Printer className="size-4" aria-hidden="true" />
+                  <span>{t(locale, "receipt.printA5")}</span>
+                </Button>
               </DialogFooter>
             </div>
           )}

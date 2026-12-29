@@ -3,8 +3,10 @@
 import { useState } from "react";
 import {
   CheckCircle2,
-  Download,
   FileWarning,
+  ImageDown,
+  Loader2,
+  MessageCircle,
   Printer,
   ReceiptText,
   ShieldCheck,
@@ -12,10 +14,15 @@ import {
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportPdfButton } from "@/components/ui/ExportPdfButton";
 import type { PaymentMethod } from "@/db/schema";
 import { formatDateIst } from "@/lib/dates";
 import { formatRupeesIn, t } from "@/lib/i18n";
 import type { ReceiptExportData } from "@/lib/reporting-engine";
+import {
+  downloadReceiptPngImage,
+  shareReceiptOnWhatsApp,
+} from "@/lib/whatsapp-share";
 import { cn } from "@/lib/utils";
 
 type ReceiptLang = "bilingual" | "en" | "ml";
@@ -32,6 +39,8 @@ export interface OfficialReceiptProps {
   receipt: ReceiptExportData;
   initialLang?: ReceiptLang;
   canDownloadPdf?: boolean;
+  whatsAppUrl?: string | null;
+  hasWhatsAppConsent?: boolean;
   className?: string;
 }
 
@@ -39,6 +48,8 @@ export function OfficialReceipt({
   receipt,
   initialLang,
   canDownloadPdf = true,
+  whatsAppUrl,
+  hasWhatsAppConsent = true,
   className,
 }: OfficialReceiptProps) {
   const { locale } = usePreferences();
@@ -47,6 +58,8 @@ export function OfficialReceipt({
   );
   const lang: ReceiptLang = overrideLang ?? locale;
   const [printFormat, setPrintFormat] = useState<PrintFormat>("a5");
+  const [sharingWa, setSharingWa] = useState(false);
+  const [savingImage, setSavingImage] = useState(false);
 
   const org = receipt.organization;
   const receiptDisplay =
@@ -63,6 +76,31 @@ export function OfficialReceipt({
       window.setTimeout(() => {
         window.print();
       }, 60);
+    }
+  }
+
+  async function handleShareWhatsApp() {
+    if (sharingWa) return;
+    setSharingWa(true);
+    try {
+      await shareReceiptOnWhatsApp({
+        receipt,
+        lang,
+        whatsAppUrl,
+        hasWhatsAppConsent,
+      });
+    } finally {
+      setSharingWa(false);
+    }
+  }
+
+  async function handleDownloadImage() {
+    if (savingImage) return;
+    setSavingImage(true);
+    try {
+      await downloadReceiptPngImage(receipt, lang);
+    } finally {
+      setSavingImage(false);
     }
   }
 
@@ -103,30 +141,59 @@ export function OfficialReceipt({
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
+            size="sm"
+            disabled={sharingWa || isVoided}
+            onClick={handleShareWhatsApp}
+          >
+            {sharingWa ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <MessageCircle className="size-4" aria-hidden="true" />
+            )}
+            <span>{t(locale, "receipt.shareWhatsApp")}</span>
+          </Button>
+          {canDownloadPdf && (
+            <ExportPdfButton
+              href={pdfHref}
+              filename={`mahallu-receipt-${receipt.receiptNo ?? receipt.id}-${lang}.pdf`}
+              label={t(locale, "receipt.downloadPdf")}
+              variant="outline"
+              size="sm"
+              onPrintFallback={() => handlePrint("a5")}
+            />
+          )}
+          <Button
+            type="button"
             variant="outline"
             size="sm"
-            onClick={() => handlePrint("a5")}
+            disabled={savingImage}
+            onClick={handleDownloadImage}
           >
-            <Printer className="size-4" aria-hidden="true" />
-            {t(locale, "receipt.printA5")}
+            {savingImage ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <ImageDown className="size-4" aria-hidden="true" />
+            )}
+            <span>{t(locale, "receipt.downloadImage")}</span>
           </Button>
           <Button
             type="button"
             variant="outline"
             size="sm"
+            onClick={() => handlePrint("a5")}
+          >
+            <Printer className="size-4" aria-hidden="true" />
+            <span>{t(locale, "receipt.printA5")}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => handlePrint("thermal")}
           >
             <ReceiptText className="size-4" aria-hidden="true" />
-            {t(locale, "receipt.printThermal")}
+            <span>{t(locale, "receipt.printThermal")}</span>
           </Button>
-          {canDownloadPdf && (
-            <Button size="sm" asChild>
-              <a href={pdfHref} download>
-                <Download className="size-4" aria-hidden="true" />
-                {t(locale, "receipt.downloadPdf")}
-              </a>
-            </Button>
-          )}
         </div>
       </div>
 
@@ -493,12 +560,43 @@ export function OfficialReceipt({
                 {receipt.bookNo} / Page {receipt.pageNo}
               </p>
             </div>
-            <div className="min-w-36 text-right">
-              <div className="mt-6 border-t border-foreground/60 pt-1 font-semibold text-foreground">
-                {lang === "ml"
-                  ? t("ml", "receipt.authorizedSignatory")
-                  : t("en", "receipt.authorizedSignatory")}
-              </div>
+            <div className="min-w-40 text-right">
+              {org.presidentSignatureDataUrl ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={org.presidentSignatureDataUrl}
+                    alt={org.presidentSignatoryName || org.presidentSignatoryTitle}
+                    className="mb-1 ml-auto max-h-12 w-auto object-contain"
+                  />
+                  <div className="border-t border-foreground/70 pt-1 font-semibold text-foreground">
+                    {org.presidentSignatoryName || org.presidentSignatoryTitle}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    {org.presidentSignatoryTitle || "President"}
+                    {org.presidentSignatoryName
+                      ? ` · ${
+                          lang === "ml"
+                            ? t("ml", "receipt.authorizedSignatory")
+                            : t("en", "receipt.authorizedSignatory")
+                        }`
+                      : ""}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="mt-6 border-t border-dashed border-foreground/50 pt-1 font-semibold text-foreground">
+                    {org.presidentSignatoryName ||
+                      org.presidentSignatoryTitle ||
+                      "President"}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    {lang === "ml"
+                      ? t("ml", "receipt.authorizedSignatory")
+                      : t("en", "receipt.authorizedSignatory")}
+                  </p>
+                </>
+              )}
             </div>
           </footer>
 

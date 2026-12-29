@@ -13,6 +13,7 @@ import {
   Home,
   Loader2,
   Phone,
+  Printer,
   Receipt,
   ShieldAlert,
   ShieldCheck,
@@ -30,6 +31,7 @@ import { EditMemberDialog } from "@/components/members/EditMemberDialog";
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ExportPdfButton } from "@/components/ui/ExportPdfButton";
 import {
   Card,
   CardContent,
@@ -320,6 +322,28 @@ export function MemberLedgerClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {currentActor.role !== "COLLECTOR" && (
+            <>
+              <ExportPdfButton
+                href={`/api/exports/pdf?type=member&memberId=${ledger.member.id}&lang=${locale}`}
+                filename={`mahallu-member-${ledger.member.memberCode ?? ledger.member.id}-${locale}.pdf`}
+                label={locale === "ml" ? "PDF ഡൗൺലോഡ്" : "Download PDF"}
+                variant="outline"
+                size="sm"
+                onPrintFallback={() => window.print()}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => window.print()}
+              >
+                <Printer className="size-4" aria-hidden="true" />
+                <span>{locale === "ml" ? "പ്രിന്റ്" : "Print"}</span>
+              </Button>
+            </>
+          )}
+
           {canEdit && (
             <EditMemberDialog
               member={ledger.member}
