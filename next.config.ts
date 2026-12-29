@@ -52,6 +52,7 @@ const nextConfig: NextConfig = {
   ],
   outputFileTracingIncludes: {
     "/api/exports/pdf": [
+      "./node_modules/playwright-core/**/*",
       "./node_modules/@sparticuz/chromium/**/*",
       "./node_modules/@sparticuz/chromium/bin/**/*",
       "./node_modules/@fontsource/noto-sans-malayalam/files/**/*",
