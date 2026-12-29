@@ -51,6 +51,10 @@ import type {
   ImportTargetField,
   ParsedWorkbookSummary,
 } from "@/lib/excel-import";
+import type {
+  MatrixCommitSummary,
+  MatrixDryRunSummary,
+} from "@/lib/matrix-workbook-import";
 import { formatRupeesIn } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -98,6 +102,13 @@ export function ExcelImportWizard() {
   const [mapping, setMapping] = useState<ColumnMapping>({});
   const [dryRun, setDryRun] = useState<ImportDryRunSummary | null>(null);
   const [commitResult, setCommitResult] = useState<ImportCommitSummary | null>(
+    null,
+  );
+  const [matrixMode, setMatrixMode] = useState(false);
+  const [matrixDryRun, setMatrixDryRun] = useState<MatrixDryRunSummary | null>(
+    null,
+  );
+  const [matrixCommit, setMatrixCommit] = useState<MatrixCommitSummary | null>(
     null,
   );
   const [isDragging, setIsDragging] = useState(false);
@@ -178,7 +189,34 @@ export function ExcelImportWizard() {
       setMapping(firstSheet.suggestedMapping);
       setDryRun(null);
       setCommitResult(null);
-      setStep(2);
+      setMatrixDryRun(null);
+      setMatrixCommit(null);
+
+      if (json.data.matrixDetected) {
+        setMatrixMode(true);
+        // Automatically run zero-write matrix dry-run so user sees exact totals immediately
+        const dryFd = new FormData();
+        dryFd.append("file", selected);
+        dryFd.append("meta", JSON.stringify({ mode: "matrix_dry_run" }));
+        const dryRes = await fetch("/api/import/execute", {
+          method: "POST",
+          credentials: "include",
+          body: dryFd,
+        });
+        const dryJson = (await dryRes.json()) as
+          | { ok: true; data: { mode: "matrix_dry_run"; summary: MatrixDryRunSummary } }
+          | { ok: false; error: { message: string } };
+        if (dryRes.ok && dryJson.ok) {
+          setMatrixDryRun(dryJson.data.summary);
+          setStep(3);
+        } else {
+          setMatrixMode(false);
+          setStep(2);
+        }
+      } else {
+        setMatrixMode(false);
+        setStep(2);
+      }
     } catch {
       toast.error("Unable to parse uploaded file. Please try again.");
     } finally {
@@ -290,6 +328,40 @@ export function ExcelImportWizard() {
     triggerBlobDownload(blob, "import_errors.csv");
   }
 
+  async function runMatrixCommit() {
+    if (!file) return;
+    setLoading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("meta", JSON.stringify({ mode: "matrix_commit" }));
+      const res = await fetch("/api/import/execute", {
+        method: "POST",
+        credentials: "include",
+        body: fd,
+      });
+      const json = (await res.json()) as
+        | { ok: true; data: { mode: "matrix_commit"; summary: MatrixCommitSummary } }
+        | { ok: false; error: { message: string } };
+
+      if (!res.ok || !json.ok) {
+        toast.error(!json.ok ? json.error.message : "Register import failed.");
+        return;
+      }
+      setMatrixCommit(json.data.summary);
+      setStep(4);
+      toast.success(
+        isMl
+          ? "മുഴുവൻ രജിസ്റ്റർ വിവരങ്ങളും വിജയകരമായി ഇംപോർട്ട് ചെയ്തു."
+          : "Full register imported with zero data loss.",
+      );
+    } catch {
+      toast.error("Network error during import. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   function resetWizard() {
     setStep(1);
     setFile(null);
@@ -298,6 +370,9 @@ export function ExcelImportWizard() {
     setMapping({});
     setDryRun(null);
     setCommitResult(null);
+    setMatrixMode(false);
+    setMatrixDryRun(null);
+    setMatrixCommit(null);
   }
 
   const steps: ReadonlyArray<{ id: WizardStep; label: string }> = [
@@ -596,8 +671,156 @@ export function ExcelImportWizard() {
         </Card>
       )}
 
+      {/* STEP 3 (MATRIX REGISTER MODE): MULTI-YEAR PENDING & RECEIPT BOOK PREVIEW */}
+      {step === 3 && matrixMode && matrixDryRun && (
+        <div className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="text-base">
+                  {matrixDryRun.title}
+                </CardTitle>
+                <CardDescription>
+                  {isMl
+                    ? "മുഴുവൻ വാർഷിക കുടിശ്ശിക, അഡ്വാൻസ്, രസീത് ബുക്ക് വിവരങ്ങൾ കണ്ടെത്തി — ഒന്നും ഒഴിവാക്കിയിട്ടില്ല."
+                    : "Multi-year register detected — all active members, advances, receipt book slips, and historical archive rows included."}
+                </CardDescription>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setMatrixMode(false);
+                  setStep(2);
+                }}
+              >
+                {isMl ? "മാനുവൽ മാപ്പിംഗ്" : "Manual Column Mapping"}
+              </Button>
+            </CardHeader>
+
+            <CardContent className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-xl border border-border bg-muted/30 p-3.5">
+                  <p className="text-xs text-muted-foreground">
+                    {isMl ? "സജീവ അംഗങ്ങൾ" : "Active Members"}
+                  </p>
+                  <p className="mt-1 text-xl font-bold tabular-nums">
+                    {matrixDryRun.activeMembersTotal}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {matrixDryRun.activeMembersMatched} matched · {matrixDryRun.activeMembersNew} new
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border bg-muted/30 p-3.5">
+                  <p className="text-xs text-muted-foreground">
+                    {isMl ? "ആകെ കുടിശ്ശിക (സജീവം)" : "Gross Active Pending"}
+                  </p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
+                    {formatRupeesIn(matrixDryRun.grossActivePendingPaise, true)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {isMl ? "അഡ്വാൻസ്:" : "Advances:"}{" "}
+                    {formatRupeesIn(matrixDryRun.advanceCreditPaise, true)} ·{" "}
+                    {isMl ? "നെറ്റ്:" : "Net:"}{" "}
+                    {formatRupeesIn(matrixDryRun.netActivePendingPaise, true)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border bg-muted/30 p-3.5">
+                  <p className="text-xs text-muted-foreground">
+                    {isMl ? "രസീത് ബുക്ക് എൻട്രികൾ" : "Receipt Book Slips"}
+                  </p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-primary">
+                    {formatRupeesIn(matrixDryRun.officialBookReceiptsTotalPaise, true)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {matrixDryRun.officialBookReceiptsNew} new · {matrixDryRun.officialBookReceiptsSkipped} existing
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border bg-muted/30 p-3.5">
+                  <p className="text-xs text-muted-foreground">
+                    {isMl ? "മുൻകാല അംഗങ്ങൾ (ആർക്കൈവ്)" : "Former Archive Debtors"}
+                  </p>
+                  <p className="mt-1 text-xl font-bold tabular-nums">
+                    {matrixDryRun.formerMembersTotal}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {formatRupeesIn(matrixDryRun.formerPendingPaise, true)} preserved (Inactive)
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-border bg-muted/20 p-3.5 text-xs text-muted-foreground space-y-1">
+                <p>
+                  {isMl ? "ഷീറ്റുകൾ:" : "Sheets included:"}{" "}
+                  <span className="font-medium text-foreground">
+                    {[
+                      matrixDryRun.registerSheetName,
+                      matrixDryRun.receiptBookSheetName,
+                      matrixDryRun.formerDebtorsSheetName,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </span>
+                </p>
+                <p>
+                  {isMl
+                    ? `ക്യാഷ്ബുക്ക് ഓപ്പണിംഗ് ആങ്കർ: ${matrixDryRun.openingAnchorDate} (തത്സമയ ക്യാഷ്ബുക്ക് ബാധിക്കില്ല)`
+                    : `Live Cashbook opening anchor set at ${matrixDryRun.openingAnchorDate} so historical settled records do not distort current Cash-in-Hand.`}
+                </p>
+                {matrixDryRun.phonesCleanedCount > 0 && (
+                  <p>
+                    {matrixDryRun.phonesCleanedCount}{" "}
+                    {isMl
+                      ? "മൊബൈൽ നമ്പറിലെ +91 പിശക് സ്വയം തിരുത്തി."
+                      : "phone number formatting issue auto-corrected to +91."}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={resetWizard}
+                >
+                  <ArrowLeft className="size-4" aria-hidden="true" />
+                  <span>{isMl ? "തിരികെ" : "Back"}</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={loading}
+                  onClick={() => void runMatrixCommit()}
+                >
+                  {loading ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="size-4" aria-hidden="true" />
+                  )}
+                  <span>
+                    {loading
+                      ? isMl
+                        ? "ഇംപോർട്ട് ചെയ്യുന്നു…"
+                        : "Importing Full Register…"
+                      : isMl
+                        ? "മുഴുവൻ ഡാറ്റയും ഇംപോർട്ട് ചെയ്യുക"
+                        : "Confirm & Import All Data"}
+                  </span>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* STEP 3: DRY-RUN PREVIEW & VALIDATION */}
-      {step === 3 && dryRun && (
+      {step === 3 && !matrixMode && dryRun && (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
             {[
@@ -737,8 +960,98 @@ export function ExcelImportWizard() {
         </div>
       )}
 
+      {/* STEP 4 (MATRIX REGISTER MODE): COMMITTED SUMMARY */}
+      {step === 4 && matrixMode && matrixCommit && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="size-5" aria-hidden="true" />
+              <span>
+                {isMl ? "മുഴുവൻ രജിസ്റ്ററും ഇംപോർട്ട് ചെയ്തു" : "Full Register Imported"}
+              </span>
+            </CardTitle>
+            <CardDescription>
+              {matrixCommit.title} ·{" "}
+              {isMl
+                ? "എല്ലാ കുടിശ്ശികയും അഡ്വാൻസും രസീതുകളും കൃത്യമായി ചേർത്തു."
+                : "All active members, advances, receipt book slips, and former archive records are now live."}
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-5">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-xl border border-border bg-muted/30 p-3.5">
+                <p className="text-xs text-muted-foreground">Active Members</p>
+                <p className="mt-1 text-xl font-bold tabular-nums">
+                  {matrixCommit.membersCreated + matrixCommit.membersUpdated}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {matrixCommit.membersUpdated} updated · {matrixCommit.membersCreated} new
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-muted/30 p-3.5">
+                <p className="text-xs text-muted-foreground">Gross Active Pending</p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
+                  {formatRupeesIn(matrixCommit.grossActivePendingPaise, true)}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Advances: {formatRupeesIn(matrixCommit.advanceCreditPaise, true)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900 dark:bg-emerald-950/40">
+                <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                  Receipt Book Imported
+                </p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-emerald-800 dark:text-emerald-300">
+                  {formatRupeesIn(matrixCommit.officialBookReceiptsTotalPaise, true)}
+                </p>
+                <p className="mt-0.5 text-xs text-emerald-700/80 dark:text-emerald-400/80">
+                  {matrixCommit.officialBookReceiptsInserted} slips · {matrixCommit.allocationsInserted} month rows
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-muted/30 p-3.5">
+                <p className="text-xs text-muted-foreground">Former Archive Debtors</p>
+                <p className="mt-1 text-xl font-bold tabular-nums">
+                  {matrixCommit.formerMembersCreated + matrixCommit.formerMembersUpdated}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {formatRupeesIn(matrixCommit.formerPendingPaise, true)} preserved
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" asChild>
+                  <Link href="/members">
+                    <Users className="size-4" aria-hidden="true" />
+                    <span>View Members</span>
+                  </Link>
+                </Button>
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/collections">
+                    <FileSpreadsheet className="size-4" aria-hidden="true" />
+                    <span>View Collections</span>
+                  </Link>
+                </Button>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={resetWizard}
+              >
+                <RefreshCw className="size-4" aria-hidden="true" />
+                <span>{isMl ? "മറ്റൊരു ഫയൽ ഇംപോർട്ട്" : "Import Another File"}</span>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* STEP 4: COMMITTED IMPORT SUMMARY */}
-      {step === 4 && commitResult && (
+      {step === 4 && !matrixMode && commitResult && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base text-emerald-700 dark:text-emerald-400">

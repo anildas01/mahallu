@@ -20,6 +20,10 @@ import {
   getCurrentIstYearMonth,
   rupeesToPaise,
 } from "@/lib/dates";
+import {
+  detectMatrixWorkbookFromBuffer,
+  type MatrixDetectedInfo,
+} from "@/lib/matrix-workbook-import";
 import { normalizeIndianPhoneE164 } from "@/lib/member-validation";
 import { insertAuditLog, type AuthenticatedActor } from "@/lib/session";
 
@@ -73,6 +77,7 @@ export interface ParsedWorkbookSummary {
   filename: string;
   fileType: "xlsx" | "csv";
   sheets: ParsedSheetPreview[];
+  matrixDetected?: MatrixDetectedInfo | null;
 }
 
 export interface ImportValidationErrorRow {
@@ -425,6 +430,8 @@ export async function parseWorkbookForPreview(
   filename: string,
 ): Promise<ParsedWorkbookSummary> {
   const { fileType, sheets } = await readWorkbookRawSheets(buffer, filename);
+  const matrixDetected =
+    fileType === "xlsx" ? await detectMatrixWorkbookFromBuffer(buffer) : null;
   return {
     filename,
     fileType,
@@ -435,6 +442,7 @@ export async function parseWorkbookForPreview(
       sampleRows: s.records.slice(0, 5).map((r) => r.values),
       suggestedMapping: autoDetectColumnMapping(s.headers),
     })),
+    matrixDetected,
   };
 }
 

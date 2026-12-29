@@ -1690,6 +1690,7 @@ export async function fetchMemberLedgerForExport(
       nameMl: members.nameMl,
       status: members.status,
       joinedDate: members.joinedDate,
+      archivedAt: members.archivedAt,
       currentMonthlyPaise: members.currentMonthlyPaise,
       houseNameEn: households.houseNameEn,
       houseNameMl: households.houseNameMl,
@@ -1856,13 +1857,23 @@ export async function fetchMemberLedgerForExport(
 
   const currentIstYm = getCurrentIstYearMonth(asOfNow);
   const currentIdx = ymToIndex(currentIstYm.year, currentIstYm.month);
+  const archivedCutoffIdx =
+    member.status !== "ACTIVE" && member.archivedAt
+      ? (() => {
+          const ym = getCurrentIstYearMonth(new Date(member.archivedAt));
+          return Math.min(currentIdx, ymToIndex(ym.year, ym.month));
+        })()
+      : currentIdx;
+
   const joinedYm = parseDateYearMonth(member.joinedDate);
   const joinedIdx = ymToIndex(joinedYm.year, joinedYm.month);
 
   const startIdx =
     earliestAllocIdx !== null ? Math.min(joinedIdx, earliestAllocIdx) : joinedIdx;
   const endIdx =
-    latestAllocIdx !== null ? Math.max(currentIdx, latestAllocIdx) : currentIdx;
+    latestAllocIdx !== null
+      ? Math.max(archivedCutoffIdx, latestAllocIdx)
+      : Math.max(archivedCutoffIdx, joinedIdx);
 
   const monthlyVariSchedule: MemberLedgerMonthRow[] = [];
   let totalDueToDate = 0n;
@@ -1874,9 +1885,10 @@ export async function fetchMemberLedgerForExport(
     const bounds = getMonthHalfOpenBounds(year, month);
     const paid = postedVariByMonthIdx.get(idx) ?? 0n;
     const isAdvanceMonth = idx > currentIdx;
+    const isPostArchiveMonth = idx > archivedCutoffIdx;
 
-    // Only include months up to current month OR future months that actually have advance payments
-    if (isAdvanceMonth && paid === 0n) {
+    // Only include months up to accrual cutoff OR later months that actually have payments
+    if ((isAdvanceMonth || isPostArchiveMonth) && paid === 0n) {
       continue;
     }
 
@@ -1888,11 +1900,11 @@ export async function fetchMemberLedgerForExport(
       fallbackDue,
     );
     const rawPending = due > paid ? due - paid : 0n;
-    const pending = isAdvanceMonth ? 0n : rawPending;
+    const pending = isAdvanceMonth || isPostArchiveMonth ? 0n : rawPending;
 
     if (isAdvanceMonth) {
       totalAdvancePaid += paid;
-    } else if (member.status === "ACTIVE" || paid > 0n) {
+    } else if (!isPostArchiveMonth || paid > 0n) {
       totalDueToDate += due;
       totalPendingToDate += pending;
     }

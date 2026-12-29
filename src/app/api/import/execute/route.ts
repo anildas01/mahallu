@@ -7,6 +7,10 @@ import {
   MAX_IMPORT_FILE_BYTES,
   validateAndPlanExcelImport,
 } from "@/lib/excel-import";
+import {
+  commitMatrixWorkbookImport,
+  dryRunMatrixWorkbookImport,
+} from "@/lib/matrix-workbook-import";
 import type { Role } from "@/lib/rbac";
 import { err, formatZodFieldErrors, ok } from "@/lib/result";
 import { getRequestClientIp, hashIp, requireSession } from "@/lib/session";
@@ -22,8 +26,7 @@ const SECURITY_HEADERS = {
   "Cache-Control": "no-store",
 } as const;
 
-const executeMetaSchema = z.object({
-  mode: z.enum(["dry_run", "commit"]),
+const flatMetaFields = {
   sheetName: z.string().trim().min(1, "Worksheet name is required.").max(120),
   mapping: columnMappingSchema,
   defaultJoinedDate: z
@@ -31,7 +34,14 @@ const executeMetaSchema = z.object({
     .trim()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Default joined date must be YYYY-MM-DD.")
     .optional(),
-});
+};
+
+const executeMetaSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("dry_run"), ...flatMetaFields }),
+  z.object({ mode: z.literal("commit"), ...flatMetaFields }),
+  z.object({ mode: z.literal("matrix_dry_run") }),
+  z.object({ mode: z.literal("matrix_commit") }),
+]);
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const authResult = await requireSession(IMPORT_ALLOWED_ROLES);
@@ -110,7 +120,32 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const { mode, sheetName, mapping, defaultJoinedDate } = parsedMeta.data;
+    const meta = parsedMeta.data;
+
+    if (meta.mode === "matrix_dry_run") {
+      const summary = await dryRunMatrixWorkbookImport(buffer);
+      return NextResponse.json(
+        ok({ mode: "matrix_dry_run" as const, summary }, authResult.requestId),
+        { status: 200, headers: SECURITY_HEADERS },
+      );
+    }
+
+    if (meta.mode === "matrix_commit") {
+      const ipHash = hashIp(await getRequestClientIp());
+      const summary = await commitMatrixWorkbookImport({
+        buffer,
+        filename: file.name,
+        actor: authResult.actor,
+        requestId: authResult.requestId,
+        ipHash,
+      });
+      return NextResponse.json(
+        ok({ mode: "matrix_commit" as const, summary }, authResult.requestId),
+        { status: 200, headers: SECURITY_HEADERS },
+      );
+    }
+
+    const { mode, sheetName, mapping, defaultJoinedDate } = meta;
 
     if (mode === "dry_run") {
       const plan = await validateAndPlanExcelImport({

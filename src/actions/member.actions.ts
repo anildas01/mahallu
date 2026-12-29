@@ -1220,9 +1220,18 @@ export async function getMemberLedgerAction(
     }
 
     // Build Monthly Vari timeline from MIN(date_trunc('month', joinedDate), earliestPostedVariMonth)
-    // through MAX(currentMonthIST, latestPostedVariMonth) so advance payments NEVER disappear!
+    // through MAX(accrualCutoff, latestPostedVariMonth) so advance payments NEVER disappear
+    // and inactive/archived members stop accruing new monthly dues after archivedAt.
     const currentIst = getCurrentIstYearMonth();
     const currentIdx = toMonthIndex(currentIst.year, currentIst.month);
+    const archivedCutoffIdx =
+      record.member.status !== "ACTIVE" && record.member.archivedAt
+        ? (() => {
+            const ym = getCurrentIstYearMonth(new Date(record.member.archivedAt));
+            return Math.min(currentIdx, toMonthIndex(ym.year, ym.month));
+          })()
+        : currentIdx;
+
     const [joinedYearStr, joinedMonthStr] =
       record.member.joinedDate.split("-");
     const joinedIdx = toMonthIndex(
@@ -1235,9 +1244,9 @@ export async function getMemberLedgerAction(
         ? Math.min(joinedIdx, earliestPostedVariIdx)
         : joinedIdx;
     const endIdx = Math.max(
-      currentIdx,
+      archivedCutoffIdx,
       joinedIdx,
-      latestPostedVariIdx ?? currentIdx,
+      latestPostedVariIdx ?? archivedCutoffIdx,
     );
 
     const monthlyTimeline: MemberLedgerMonthDto[] = [];
@@ -1247,6 +1256,12 @@ export async function getMemberLedgerAction(
     for (let idx = startIdx; idx <= endIdx; idx += 1) {
       const { year, month, monthStart } = fromMonthIndex(idx);
       const isFutureMonth = idx > currentIdx;
+      const isPostArchiveUnpaid = idx > archivedCutoffIdx;
+      const paidPaise = postedVariPaidByMonth.get(idx) ?? 0n;
+
+      if (isPostArchiveUnpaid && paidPaise === 0n) {
+        continue;
+      }
 
       const duePaise = resolveScheduledMonthlyPaise(
         monthStart,
@@ -1254,9 +1269,10 @@ export async function getMemberLedgerAction(
         postedVariSnapshotByMonth.get(idx) ?? null,
         record.member.currentMonthlyPaise,
       );
-      const paidPaise = postedVariPaidByMonth.get(idx) ?? 0n;
       const pendingPaise =
-        !isFutureMonth && duePaise > paidPaise ? duePaise - paidPaise : 0n;
+        !isFutureMonth && !isPostArchiveUnpaid && duePaise > paidPaise
+          ? duePaise - paidPaise
+          : 0n;
 
       let status: MemberLedgerMonthStatus;
       if (isFutureMonth) {
